@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import React, { useState } from "react";
-import { Clock, LogOut, Plus, RefreshCw, ShieldAlert, Trash2, Zap } from "lucide-react";
+import { Clock, LogOut, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { AREA_ROLE_META, getAreaMeta, ZEUS_AREAS } from "@/lib/domain";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { useZeus } from "@/lib/store";
@@ -42,9 +43,16 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] text-[var(--ink)]">
-        <div className="flex items-center gap-2.5 text-sm text-[var(--ink-subtle)]">
-          <Zap className="h-4 w-4 text-amber-500 animate-pulse" />
-          Conectando à Equipe Zeus AeroDesign...
+        <div className="flex flex-col items-center gap-3 text-sm text-[var(--ink-subtle)]">
+          <Image
+            src="/zeus-logo.png"
+            alt="Zeus AeroDesign"
+            width={948}
+            height={496}
+            priority
+            className="h-10 w-auto object-contain invert dark:invert-0 animate-pulse"
+          />
+          <span>Conectando à Equipe Zeus AeroDesign...</span>
         </div>
       </div>
     );
@@ -113,15 +121,21 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center p-5 bg-[var(--canvas)] text-[var(--ink)] zeus-hud-grid">
         <div className="zeus-card zeus-tab-enter w-full max-w-[400px] rounded-xl p-7 space-y-6 shadow-sm">
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] uppercase text-amber-500">
-                <Zap className="h-3 w-3 fill-amber-500" />
+              <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--ink-subtle)]">
                 UEMA · SAE Brasil
               </span>
               <span className="font-mono text-[10px] text-[var(--ink-subtle)]">2026</span>
             </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">Zeus AeroDesign</h1>
+            <Image
+              src="/zeus-logo.png"
+              alt="Zeus AeroDesign"
+              width={948}
+              height={496}
+              priority
+              className="h-12 w-auto object-contain invert dark:invert-0 select-none"
+            />
             <p className="text-xs text-[var(--ink-subtle)]">
               Painel operacional de engenharia e entregas.
             </p>

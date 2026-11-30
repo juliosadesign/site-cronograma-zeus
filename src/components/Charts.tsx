@@ -294,55 +294,69 @@ export function AreaHealthHeatmap({
   rows: Array<{ areaId: string; reportPct: number; sprintPct: number; linksCount: number }>;
   onSelectArea?: (areaId: string) => void;
 }) {
-  const cellTone = (val: number) => {
-    if (val >= 75) return "bg-emerald-500/85 text-zinc-950 font-semibold";
-    if (val >= 45) return "bg-amber-500/65 text-zinc-950 font-medium";
-    if (val >= 20) return "bg-blue-600/45 text-sky-100";
-    return "bg-[var(--surface-2)] text-[var(--ink-subtle)]";
+  const barColor = (val: number) => {
+    if (val >= 80) return "bg-emerald-500";
+    if (val >= 50) return "bg-amber-500";
+    if (val >= 20) return "bg-blue-500";
+    return "bg-[var(--hairline-strong)]";
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="grid grid-cols-12 gap-1.5 text-[10px] font-mono text-[var(--ink-subtle)] px-1">
+    <div className="space-y-2">
+      <div className="grid grid-cols-12 gap-2 text-[10px] font-mono uppercase tracking-wider text-[var(--ink-subtle)] px-2 pb-1 border-b border-[var(--hairline)]">
         <span className="col-span-5">Área</span>
-        <span className="col-span-2 text-center">Relat.</span>
-        <span className="col-span-2 text-center">Sprint</span>
-        <span className="col-span-3 text-center">Conexões</span>
+        <span className="col-span-3">Relatório</span>
+        <span className="col-span-3">Sprint</span>
+        <span className="col-span-1 text-right">Links</span>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="divide-y divide-[var(--hairline)]">
         {rows.map((r) => {
-          const linkScore = Math.min(100, r.linksCount * 25);
           const meta = getAreaMeta(r.areaId);
           return (
             <button
               key={r.areaId}
               type="button"
               onClick={() => onSelectArea?.(r.areaId)}
-              style={{
-                background: `linear-gradient(90deg, ${meta.colorHex}26 0%, ${meta.colorHex}0d 60%, transparent 100%)`,
-                borderColor: `${meta.colorHex}55`,
-              }}
-              className="w-full grid grid-cols-12 gap-1.5 items-center text-left rounded-lg border px-2 py-1 hover:brightness-110 transition-all"
+              className="w-full grid grid-cols-12 gap-2 items-center text-left px-2 py-2 hover:bg-[var(--surface-2)]/60 rounded transition-colors"
             >
-              <span className="col-span-5 text-[11px] font-medium truncate pr-1 flex items-center gap-1.5">
+              <span className="col-span-5 text-[11px] font-medium truncate pr-1 flex items-center gap-2">
                 <span
-                  className="h-2 w-2 rounded-full shrink-0"
+                  className="h-2.5 w-1 rounded-full shrink-0"
                   style={{ backgroundColor: meta.colorHex }}
                 />
-                <span className={`rounded border px-1 py-0.2 font-mono text-[9px] font-bold ${meta.chipClass}`}>
+                <span className="font-mono text-[10px] text-[var(--ink-subtle)] w-9 shrink-0">
                   {meta.shortCode}
                 </span>
-                <span className="truncate">{meta.name}</span>
+                <span className="truncate text-[var(--ink)]">{meta.name}</span>
               </span>
-              <span className={`col-span-2 rounded py-1 text-center font-mono text-[10px] ${cellTone(r.reportPct)}`}>
-                {r.reportPct}%
+
+              <span className="col-span-3 flex items-center gap-1.5">
+                <span className="flex-1 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                  <span
+                    className={`block h-full rounded-full ${barColor(r.reportPct)}`}
+                    style={{ width: `${r.reportPct}%` }}
+                  />
+                </span>
+                <span className="font-mono text-[10px] text-[var(--ink-muted)] tabular-nums w-8 text-right">
+                  {r.reportPct}%
+                </span>
               </span>
-              <span className={`col-span-2 rounded py-1 text-center font-mono text-[10px] ${cellTone(r.sprintPct)}`}>
-                {r.sprintPct}%
+
+              <span className="col-span-3 flex items-center gap-1.5">
+                <span className="flex-1 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                  <span
+                    className={`block h-full rounded-full ${barColor(r.sprintPct)}`}
+                    style={{ width: `${r.sprintPct}%` }}
+                  />
+                </span>
+                <span className="font-mono text-[10px] text-[var(--ink-muted)] tabular-nums w-8 text-right">
+                  {r.sprintPct}%
+                </span>
               </span>
-              <span className={`col-span-3 rounded py-1 text-center font-mono text-[10px] ${cellTone(linkScore)}`}>
-                {r.linksCount} links
+
+              <span className="col-span-1 text-right font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums">
+                {r.linksCount}
               </span>
             </button>
           );

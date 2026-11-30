@@ -246,9 +246,7 @@ export function DashboardView({
           </div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Visão Geral</h1>
           <p className="text-xs text-[var(--ink-subtle)]">
-            {activeSprint
-              ? `${activeSprint.name} · ${formatIsoToBr(activeSprint.startDate)} → ${formatIsoToBr(activeSprint.endDate)}`
-              : `Nenhuma sprint no período selecionado`}
+            {activeSprint ? activeSprint.name : `Nenhuma sprint no período selecionado`}
           </p>
         </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Archive,
@@ -29,7 +30,6 @@ import {
   Sun,
   Users,
   X,
-  Zap,
 } from "lucide-react";
 import {
   canAccessFinance,
@@ -224,26 +224,28 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--canvas)] text-[var(--ink)]">
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Sidebar (sticky so it never overlaps main content) */}
       <aside
-        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 border-r border-[var(--hairline)] bg-[var(--surface-1)] transition-[width] duration-200 z-30 ${
+        className={`hidden md:flex md:flex-col md:sticky md:top-0 md:h-screen shrink-0 border-r border-[var(--hairline)] bg-[var(--surface-1)] transition-[width] duration-200 z-30 ${
           collapsed ? "md:w-[58px]" : "md:w-[232px]"
         }`}
       >
         <div className="h-12 px-3 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
           <div className={`flex items-center gap-2 min-w-0 ${collapsed ? "mx-auto" : ""}`}>
-            <div className="h-6 w-6 rounded-md bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-500 shrink-0">
-              <Zap className="h-3.5 w-3.5 fill-amber-500" />
-            </div>
+            <Image
+              src="/zeus-logo.png"
+              alt="Zeus AeroDesign"
+              width={948}
+              height={496}
+              priority
+              className={`object-contain invert dark:invert-0 select-none shrink-0 ${
+                collapsed ? "h-5 w-auto" : "h-6 w-auto"
+              }`}
+            />
             {!collapsed && (
-              <div className="min-w-0 flex items-baseline gap-1.5">
-                <span className="font-display text-sm font-bold tracking-tight truncate">
-                  ZEUS
-                </span>
-                <span className="font-mono text-[10px] text-[var(--ink-subtle)] tracking-wider">
-                  UEMA
-                </span>
-              </div>
+              <span className="font-mono text-[10px] text-[var(--ink-subtle)] tracking-wider truncate">
+                UEMA
+              </span>
             )}
           </div>
 
@@ -441,17 +443,17 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <div
-        className={`flex-1 flex flex-col min-w-0 pb-20 md:pb-10 transition-[padding] duration-200 ${
-          collapsed ? "md:pl-[58px]" : "md:pl-[232px]"
-        }`}
-      >
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-10">
         <header className="sticky top-0 z-20 h-12 border-b border-[var(--hairline)] bg-[var(--canvas)]/88 backdrop-blur-md px-4 md:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 md:hidden">
-            <div className="h-6 w-6 rounded-md bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-500">
-              <Zap className="h-3.5 w-3.5 fill-amber-500" />
-            </div>
-            <span className="font-display text-sm font-bold tracking-tight">ZEUS</span>
+            <Image
+              src="/zeus-logo.png"
+              alt="Zeus AeroDesign"
+              width={948}
+              height={496}
+              priority
+              className="h-5 w-auto object-contain invert dark:invert-0 select-none"
+            />
           </div>
 
           <div className="flex items-center gap-3 text-xs text-[var(--ink-subtle)]">

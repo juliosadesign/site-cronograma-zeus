@@ -7,11 +7,13 @@ import {
   CalendarRange,
   Check,
   CheckCheck,
+  Columns3,
   Edit3,
   ExternalLink,
   Filter,
   Ghost,
   Layers,
+  LayoutList,
   MessageSquare,
   Plus,
   RotateCcw,
@@ -108,6 +110,7 @@ export function SprintsView({
   const [dateToRaw, setDateToRaw] = useState<string>("");
   const [singleDayMode, setSingleDayMode] = useState<"exact" | "from">("exact");
   const [visibleLimit, setVisibleLimit] = useState<number>(INITIAL_VISIBLE_TASKS);
+  const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
 
   const [confirmDeleteSprint, setConfirmDeleteSprint] = useState(false);
 
@@ -284,6 +287,46 @@ export function SprintsView({
   ]);
 
   const visibleTasks = filteredTasks.slice(0, visibleLimit);
+
+  const areaProgressStats = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const scoped = state.tasks.filter((t) => {
+      const taskSprint = sprintById.get(t.sprintId);
+      if (!taskSprint) return false;
+      if (effectiveSprintId !== "all" && t.sprintId !== effectiveSprintId) return false;
+      if (dateFilterBounds) {
+        const itemStart = taskSprint.startDate || t.createdAt;
+        const itemEnd = taskSprint.endDate || t.createdAt;
+        if (
+          !doesDateRangeOverlap(
+            itemStart,
+            itemEnd,
+            dateFilterBounds.startIso,
+            dateFilterBounds.endIso
+          )
+        ) {
+          return false;
+        }
+      }
+      if (q) {
+        const ids = t.coAssigneeIds?.length ? t.coAssigneeIds : [t.assigneeId];
+        const assigneeNames = ids
+          .map((id) => memberById.get(id)?.fullName ?? "")
+          .join(" ")
+          .toLowerCase();
+        const haystack = `${t.title} ${t.description} ${assigneeNames} ${taskSprint.name}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return ZEUS_AREAS.map((area) => {
+      const items = scoped.filter((t) => t.areaId === area.id);
+      const done = items.filter((t) => t.status === "green").length;
+      const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
+      return { area, total: items.length, done, pct };
+    }).filter((entry) => entry.total > 0);
+  }, [state.tasks, sprintById, effectiveSprintId, dateFilterBounds, searchQuery, memberById]);
 
   const hasActiveFilters =
     effectiveSprintId !== "all" ||
@@ -468,13 +511,37 @@ export function SprintsView({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Sprints & Entregas</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Sprints & Entregas</h1>
           <p className="text-xs text-[var(--ink-subtle)]">
             Acompanhe tarefas por sprint, bloqueios e validações.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("kanban")}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                viewMode === "kanban"
+                  ? "bg-[var(--surface-2)] text-[var(--ink)]"
+                  : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <Columns3 className="h-3.5 w-3.5" /> Kanban
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                viewMode === "list"
+                  ? "bg-[var(--surface-2)] text-[var(--ink)]"
+                  : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <LayoutList className="h-3.5 w-3.5" /> Lista
+            </button>
+          </div>
           {canManageSprints && (
             <button
               type="button"
@@ -629,17 +696,22 @@ export function SprintsView({
                     setDateFromRaw(e.target.value);
                     setVisibleLimit(INITIAL_VISIBLE_TASKS);
                   }}
-                  placeholder="De: 15/03/2026 ou março"
+                  placeholder="De: 15/03/2026"
                   aria-label="Filtrar por data inicial digitando"
-                  className="h-8 w-44 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] pl-2.5 pr-7 text-xs placeholder:text-[var(--ink-subtle)] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="h-8 w-40 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] pl-2.5 pr-8 text-xs placeholder:text-[var(--ink-subtle)] focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
-                <input
-                  type="date"
-                  aria-label="Escolher data inicial no calendário"
-                  onChange={(e) => handleNativeDatePick("from", e.target.value)}
+                <span
                   title="Escolher data no calendário"
-                  className="absolute right-1 h-6 w-5 opacity-60 hover:opacity-100 cursor-pointer bg-transparent text-xs"
-                />
+                  className="absolute right-1 h-6 w-6 rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-1)]"
+                >
+                  <Calendar className="h-3.5 w-3.5 pointer-events-none" />
+                  <input
+                    type="date"
+                    aria-label="Escolher data inicial no calendário"
+                    onChange={(e) => handleNativeDatePick("from", e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                </span>
               </div>
 
               <span className="text-[11px] text-[var(--ink-subtle)]">até</span>
@@ -654,15 +726,20 @@ export function SprintsView({
                   }}
                   placeholder="Até: 30/04/2026"
                   aria-label="Filtrar por data final digitando"
-                  className="h-8 w-36 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] pl-2.5 pr-7 text-xs placeholder:text-[var(--ink-subtle)] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="h-8 w-40 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] pl-2.5 pr-8 text-xs placeholder:text-[var(--ink-subtle)] focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
-                <input
-                  type="date"
-                  aria-label="Escolher data final no calendário"
-                  onChange={(e) => handleNativeDatePick("to", e.target.value)}
+                <span
                   title="Escolher data no calendário"
-                  className="absolute right-1 h-6 w-5 opacity-60 hover:opacity-100 cursor-pointer bg-transparent text-xs"
-                />
+                  className="absolute right-1 h-6 w-6 rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-1)]"
+                >
+                  <Calendar className="h-3.5 w-3.5 pointer-events-none" />
+                  <input
+                    type="date"
+                    aria-label="Escolher data final no calendário"
+                    onChange={(e) => handleNativeDatePick("to", e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                </span>
               </div>
 
               {isSingleDayOnlyFrom && (
@@ -785,7 +862,50 @@ export function SprintsView({
         </div>
       </div>
 
-      {/* Task List */}
+      {/* Visual Area Progress Strip */}
+      {areaProgressStats.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {areaProgressStats.map(({ area, total, done, pct }) => {
+            const isSelected = areaFilter === area.id;
+            return (
+              <button
+                key={area.id}
+                type="button"
+                onClick={() => {
+                  setAreaFilterOverride(isSelected ? "all" : area.id);
+                  setVisibleLimit(INITIAL_VISIBLE_TASKS);
+                }}
+                className={`min-w-[116px] shrink-0 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                  isSelected
+                    ? "border-[var(--hairline-strong)] bg-[var(--surface-2)]"
+                    : "border-[var(--hairline)] bg-[var(--surface-1)] hover:border-[var(--hairline-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[var(--ink)]">
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: area.colorHex }}
+                    />
+                    {area.shortCode}
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums">
+                    {done}/{total}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${pct}%`, backgroundColor: area.colorHex }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Task Board / List */}
       <div className="space-y-2.5">
         {filteredTasks.length === 0 ? (
           <div className="zeus-card rounded-xl p-8 text-center space-y-3">
@@ -818,6 +938,234 @@ export function SprintsView({
               )}
             </div>
           </div>
+        ) : viewMode === "kanban" ? (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+              {(["red", "yellow", "green"] as TaskStatus[]).map((colStatus) => {
+                const colMeta = TASK_STATUS_META[colStatus];
+                const colTasks = visibleTasks.filter((t) => t.status === colStatus);
+                const totalColCount = filteredTasks.filter((t) => t.status === colStatus).length;
+
+                return (
+                  <div
+                    key={colStatus}
+                    className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-1)]/60 p-2.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between px-1 pb-1.5 border-b border-[var(--hairline)]">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                        <span className={`h-2 w-2 rounded-full ${colMeta.dotClass}`} />
+                        {colMeta.label}
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--ink-subtle)] tabular-nums">
+                        {totalColCount}
+                      </span>
+                    </div>
+
+                    {colTasks.length === 0 ? (
+                      <div className="rounded-md border border-dashed border-[var(--hairline)] py-6 text-center text-[11px] text-[var(--ink-subtle)]">
+                        Sem tarefas aqui
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {colTasks.map((task) => {
+                          const assignee = memberById.get(task.assigneeId);
+                          const taskSprint = sprintById.get(task.sprintId);
+                          const canEditStatus = canUpdateTaskStatus(currentUser, task);
+                          const canValidate = canManageArea(currentUser, task.areaId);
+                          const canApprove = canApproveInMeeting(currentUser);
+                          const comments = state.taskComments.filter((c) => c.taskId === task.id);
+                          const hasDetails = Boolean(
+                            task.description ||
+                              task.blockedReason ||
+                              task.impactedAreaIds.length > 0 ||
+                              task.externalUrl
+                          );
+
+                          return (
+                            <div
+                              key={task.id}
+                              className="zeus-card rounded-lg p-3 space-y-2 transition-colors hover:border-[var(--hairline-strong)]"
+                            >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <AreaChip areaId={task.areaId} />
+                                  <PriorityBadge priority={task.priority} />
+                                  {task.blockedByAreaId && (
+                                    <span className="inline-flex items-center gap-0.5 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-medium text-rose-400">
+                                      <AlertOctagon className="h-2.5 w-2.5" />
+                                      {getAreaMeta(task.blockedByAreaId).shortCode}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {canValidate && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditTaskModal(task)}
+                                        title="Editar tarefa"
+                                        className="h-6 w-6 rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                                      >
+                                        <Edit3 className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => deleteTask(task.id)}
+                                        title="Apagar tarefa"
+                                        className="h-6 w-6 rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-rose-400 hover:bg-[var(--surface-2)]"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+
+                              <h3 className="text-xs font-medium text-[var(--ink)] leading-snug">
+                                {task.title}
+                              </h3>
+
+                              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ink-subtle)]">
+                                {assignee ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenProfile(assignee.id)}
+                                    className="inline-flex items-center gap-1.5 hover:text-[var(--ink)] truncate min-w-0"
+                                  >
+                                    <MemberAvatar member={assignee} size="sm" />
+                                    <span className="truncate">
+                                      {task.coAssigneeIds && task.coAssigneeIds.length > 1
+                                        ? `${assignee.fullName.split(" ")[0]} +${
+                                            task.coAssigneeIds.length - 1
+                                          }`
+                                        : assignee.fullName.split(" ")[0]}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <span>Sem responsável</span>
+                                )}
+                                {taskSprint && effectiveSprintId === "all" && (
+                                  <span className="font-mono text-[10px] truncate max-w-[110px]">
+                                    {taskSprint.name.split(" ")[0]} {taskSprint.name.split(" ")[1] ?? ""}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[var(--hairline)]">
+                                <div className="inline-flex items-center rounded border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5">
+                                  {(["red", "yellow", "green"] as TaskStatus[]).map((st) => {
+                                    const active = task.status === st;
+                                    const meta = TASK_STATUS_META[st];
+                                    return (
+                                      <button
+                                        key={st}
+                                        type="button"
+                                        disabled={!canEditStatus}
+                                        title={meta.label}
+                                        onClick={() => updateTaskStatus(task.id, st)}
+                                        className={`h-5 w-5 rounded flex items-center justify-center transition-colors disabled:opacity-45 ${
+                                          active
+                                            ? "bg-[var(--surface-1)] shadow-2xs"
+                                            : "opacity-55 hover:opacity-100"
+                                        }`}
+                                      >
+                                        <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={!canValidate}
+                                    onClick={() => toggleDirectorValidation(task.id)}
+                                    className={`inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-45 ${
+                                      task.directorValidated
+                                        ? "border-blue-500/35 bg-blue-500/12 text-sky-400"
+                                        : "border-[var(--hairline)] text-[var(--ink-subtle)]"
+                                    }`}
+                                  >
+                                    <Check className="h-2.5 w-2.5" />
+                                    {task.directorValidated ? "Val." : "Validar"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={!canApprove}
+                                    onClick={() => toggleMeetingApproval(task.id)}
+                                    className={`inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-45 ${
+                                      task.meetingApproved
+                                        ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-400"
+                                        : "border-[var(--hairline)] text-[var(--ink-subtle)]"
+                                    }`}
+                                  >
+                                    <CheckCheck className="h-2.5 w-2.5" />
+                                    {task.meetingApproved ? "Apr." : "Aprovar"}
+                                  </button>
+                                  {comments.length > 0 && (
+                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[var(--ink-subtle)] pl-0.5 tabular-nums">
+                                      <MessageSquare className="h-2.5 w-2.5" />
+                                      {comments.length}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {hasDetails && (
+                                <ExpandableDetails label="Detalhes">
+                                  <div className="space-y-1.5 text-[11px]">
+                                    {task.description && (
+                                      <p className="text-[var(--ink-muted)] leading-relaxed">
+                                        {task.description}
+                                      </p>
+                                    )}
+                                    {task.blockedReason && (
+                                      <p className="text-rose-400">
+                                        <strong>Bloqueio:</strong> {task.blockedReason}
+                                      </p>
+                                    )}
+                                    {task.impactedAreaIds.length > 0 && (
+                                      <div className="flex flex-wrap items-center gap-1">
+                                        {task.impactedAreaIds.map((id) => (
+                                          <AreaChip key={id} areaId={id} />
+                                        ))}
+                                      </div>
+                                    )}
+                                    {task.externalUrl && (
+                                      <a
+                                        href={task.externalUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 text-sky-400 hover:underline"
+                                      >
+                                        Anexo <ExternalLink className="h-3 w-3" />
+                                      </a>
+                                    )}
+                                  </div>
+                                </ExpandableDetails>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {filteredTasks.length > visibleLimit && (
+              <div className="pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((n) => n + INITIAL_VISIBLE_TASKS)}
+                  className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium hover:border-blue-500/50"
+                >
+                  Carregar mais tarefas ({filteredTasks.length - visibleLimit} restantes)
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <>
             {visibleTasks.map((task) => {

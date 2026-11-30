@@ -359,6 +359,63 @@ export function CalendarView() {
         </div>
       </div>
 
+      {/* Visual Milestones Timeline */}
+      {upcomingItems.length > 0 && (
+        <div className="zeus-card rounded-lg p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+              Linha do Tempo · Próximos Marcos
+            </span>
+            <span className="font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums">
+              {upcomingItems.length} eventos
+            </span>
+          </div>
+          <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1">
+            {upcomingItems.map((ev) => {
+              const isComp = ev.category === "competition";
+              const dotHex = isComp
+                ? "#f59e0b"
+                : ev.areaId
+                ? getAreaMeta(ev.areaId).colorHex
+                : CATEGORY_META[ev.category].hex;
+              return (
+                <button
+                  key={`tl-${ev.id}`}
+                  type="button"
+                  onClick={() => jumpToDate(ev.date)}
+                  className={`min-w-[168px] max-w-[200px] shrink-0 text-left rounded-md border p-2.5 transition-colors hover:border-[var(--hairline-strong)] ${
+                    isComp
+                      ? "border-amber-500/45 bg-amber-500/8"
+                      : "border-[var(--hairline)] bg-[var(--surface-2)]/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums">
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{ backgroundColor: dotHex }}
+                      />
+                      {formatPtBrDate(ev.date)}
+                    </span>
+                    {ev.areaId && (
+                      <span className="font-mono text-[9px] text-[var(--ink-subtle)]">
+                        {getAreaMeta(ev.areaId).shortCode}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 text-xs font-medium text-[var(--ink)] line-clamp-1">
+                    {ev.title}
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-[var(--ink-subtle)]">
+                    {CATEGORY_META[ev.category].label}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {showForm && canCreate && (
         <form onSubmit={handleAddEvent} className="zeus-card rounded-xl p-4 space-y-3">
           <div className="text-sm font-semibold">Adicionar marco ao calendário</div>

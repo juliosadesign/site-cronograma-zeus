@@ -148,43 +148,42 @@ export function AreasView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Top Dual Banner */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            Áreas Técnicas SAE & Espaço Privado ({state.activeSeason})
+          <h1 className="font-display text-2xl font-semibold tracking-tight">
+            Áreas Técnicas SAE ({state.activeSeason})
           </h1>
           <p className="text-xs text-[var(--ink-subtle)]">
-            Relatórios individuais, dependências e notas privadas por área técnica.
+            Relatórios individuais, dependências e espaço privado.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="zeus-card rounded-xl px-3.5 py-2 flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="zeus-card rounded-lg px-3 py-1.5 flex items-center gap-2.5">
             <GaugeRing percentage={teamPercentage} />
             <div>
-              <div className="text-[11px] text-[var(--ink-subtle)]">Relatório Técnico Geral</div>
-              <div className="font-mono text-sm font-semibold text-sky-400">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-subtle)]">
+                Geral
+              </div>
+              <div className="font-mono text-xs font-semibold text-sky-400 tabular-nums">
                 {teamPercentage}% · {teamScore.earned}/{teamScore.max} pts
               </div>
             </div>
           </div>
 
           <div
-            className="zeus-card rounded-xl px-3.5 py-2 flex items-center gap-3 border-[1.5px]"
+            className="zeus-card rounded-lg px-3 py-1.5 flex items-center gap-2.5 border-[1.5px]"
             style={getAreaCardStyle(area.id, { active: true, emphasis: "medium" })}
           >
             <GaugeRing percentage={pct} />
             <div>
-              <div className="text-[11px] text-[var(--ink-muted)]">Relatório · {area.shortCode}</div>
-              <div className="font-mono text-sm font-semibold text-[var(--ink)] flex items-center gap-1.5">
-                <span className={`rounded border px-1.5 py-0.2 text-[10px] ${area.chipClass}`}>
-                  {pct}%
-                </span>
-                <span>
-                  {areaScore.earned}/{areaScore.max} pts
-                </span>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                {area.shortCode}
+              </div>
+              <div className="font-mono text-xs font-semibold text-[var(--ink)] tabular-nums">
+                {pct}% · {areaScore.earned}/{areaScore.max} pts
               </div>
             </div>
           </div>
@@ -193,10 +192,10 @@ export function AreasView({
 
       {/* Quick link banner for Corporate divisions */}
       {onNavigate && (
-        <div className="zeus-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-2 text-[var(--ink-subtle)]">
-            <Briefcase className="h-3.5 w-3.5 text-amber-400" />
-            Divisão Corporativa / Empresarial:
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--hairline)] text-xs">
+          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-subtle)]">
+            <Briefcase className="h-3.5 w-3.5 text-amber-500" />
+            Divisão Corporativa
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {CORPORATE_AREAS.map((corp) => (
@@ -205,7 +204,7 @@ export function AreasView({
                 type="button"
                 onClick={() => onNavigate(corp.id as NavTab)}
                 style={getAreaCardStyle(corp.id, { emphasis: "medium" })}
-                className="zeus-area-card inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]"
+                className="zeus-area-card inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]"
               >
                 <span
                   className="h-2 w-2 rounded-full"
