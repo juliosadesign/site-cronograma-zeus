@@ -18,13 +18,13 @@ import {
   canApproveInMeeting,
   canManageArea,
   computeFlightReadiness,
-  getAreaCardStyle,
   ZEUS_AREAS,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { CompetitionLesson, FlightCategory, LessonSeverity } from "@/lib/types";
 import { AreaChip } from "./Badge";
 import { GaugeRing } from "./Charts";
+import { ExpandableDetails } from "./ExpandableDetails";
 
 const FLIGHT_CAT_LABEL: Record<FlightCategory, string> = {
   estrutural: "Estrutural",
@@ -437,10 +437,9 @@ export function FlightLessonsView() {
               return (
                 <div
                   key={les.id}
-                  className={`rounded-xl border-[1.5px] p-3.5 space-y-2 ${
-                    !les.resolved ? "ring-1 ring-rose-500/45" : ""
+                  className={`zeus-card rounded-xl p-3.5 space-y-2 transition-colors hover:border-[var(--hairline-strong)] ${
+                    !les.resolved ? "border-rose-500/40" : ""
                   }`}
-                  style={getAreaCardStyle(les.areaId, { emphasis: "medium" })}
                 >
                   {isEditing ? (
                     <div className="space-y-2">
@@ -528,36 +527,52 @@ export function FlightLessonsView() {
                         )}
                       </div>
 
-                      <div className="text-xs font-semibold">{les.title}</div>
-                      {les.rootCause && (
-                        <div className="text-[11px] text-[var(--ink-muted)]">
-                          <strong>Causa raiz:</strong> {les.rootCause}
-                        </div>
-                      )}
-                      {les.preventionAction && (
-                        <div className="text-[11px] text-emerald-400/90">
-                          <strong>Como evitar:</strong> {les.preventionAction}
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--hairline)]">
-                        <div className="flex flex-wrap gap-1">
-                          {les.impactedAreaIds.map((id) => (
-                            <AreaChip key={id} areaId={id} subtle />
-                          ))}
-                        </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold">{les.title}</div>
                         <button
                           disabled={!canEdit}
                           onClick={() => toggleLessonResolved(les.id)}
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-medium disabled:opacity-60 ${
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-medium disabled:opacity-60 shrink-0 ${
                             les.resolved
-                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                              ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-400"
                               : "border-[var(--hairline-strong)] bg-[var(--surface-2)] text-[var(--ink-subtle)]"
                           }`}
                         >
                           {les.resolved ? "Mitigado no projeto" : "Marcar como mitigado"}
                         </button>
                       </div>
+
+                      {(les.rootCause || les.preventionAction || les.impactedAreaIds.length > 0) && (
+                        <ExpandableDetails
+                          label="Detalhes"
+                          summaryHint={
+                            les.impactedAreaIds.length > 0
+                              ? `${les.impactedAreaIds.length} ${les.impactedAreaIds.length === 1 ? "área" : "áreas"}`
+                              : undefined
+                          }
+                        >
+                          <div className="space-y-1.5">
+                            {les.rootCause && (
+                              <div className="text-[11px] text-[var(--ink-muted)]">
+                                <strong>Causa raiz:</strong> {les.rootCause}
+                              </div>
+                            )}
+                            {les.preventionAction && (
+                              <div className="text-[11px] text-emerald-400/90">
+                                <strong>Como evitar:</strong> {les.preventionAction}
+                              </div>
+                            )}
+                            {les.impactedAreaIds.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1 pt-1 text-[11px] text-[var(--ink-subtle)]">
+                                <span>Impacta:</span>
+                                {les.impactedAreaIds.map((id) => (
+                                  <AreaChip key={id} areaId={id} subtle />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </ExpandableDetails>
+                      )}
                     </>
                   )}
                 </div>

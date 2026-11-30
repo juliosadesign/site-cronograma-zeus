@@ -19,6 +19,7 @@ import {
 import { useZeus } from "@/lib/store";
 import type { AttendanceStatus, MeetingType } from "@/lib/types";
 import { AreaChip, PriorityBadge, RoleBadge } from "./Badge";
+import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
 
 const ATTENDANCE_LABELS: Record<AttendanceStatus, { label: string; activeClass: string }> = {
@@ -205,8 +206,7 @@ export function MeetingsView({
                 return (
                   <div
                     key={task.id}
-                    className="rounded-xl border p-3 space-y-2"
-                    style={getAreaCardStyle(task.areaId, { emphasis: "medium" })}
+                    className="zeus-card rounded-xl p-3 space-y-2 transition-colors hover:border-[var(--hairline-strong)]"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                       <div className="space-y-1 min-w-0">
@@ -236,12 +236,37 @@ export function MeetingsView({
                             setReturnTaskId(returnTaskId === task.id ? null : task.id);
                             setReturnReason("");
                           }}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300"
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-400"
                         >
                           <RotateCcw className="h-3.5 w-3.5" /> Devolver
                         </button>
                       </div>
                     </div>
+
+                    {(task.description || task.blockedReason || task.impactedAreaIds.length > 0) && (
+                      <ExpandableDetails label="Detalhes">
+                        <div className="space-y-1.5 text-[11px]">
+                          {task.description && (
+                            <p className="text-[var(--ink-muted)] leading-relaxed">
+                              {task.description}
+                            </p>
+                          )}
+                          {task.blockedReason && (
+                            <p className="text-rose-400">
+                              <strong>Bloqueio:</strong> {task.blockedReason}
+                            </p>
+                          )}
+                          {task.impactedAreaIds.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1 text-[var(--ink-subtle)]">
+                              <span>Impacta:</span>
+                              {task.impactedAreaIds.map((id) => (
+                                <AreaChip key={id} areaId={id} />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </ExpandableDetails>
+                    )}
 
                     {returnTaskId === task.id && (
                       <div className="flex flex-col sm:flex-row gap-2 pt-1">

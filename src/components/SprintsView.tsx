@@ -27,7 +27,6 @@ import {
   canUpdateTaskStatus,
   doesDateRangeOverlap,
   formatIsoToBr,
-  getAreaCardStyle,
   getAreaMeta,
   isTopLeadership,
   parseFlexibleDateInput,
@@ -38,6 +37,7 @@ import {
 import { useZeus } from "@/lib/store";
 import type { Priority, SprintTask, TaskStatus } from "@/lib/types";
 import { AreaChip, PriorityBadge, RoleBadge } from "./Badge";
+import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
 
 const DEFAULT_MY_AREA_KEY = "zeus_sprints_default_my_area";
@@ -470,7 +470,7 @@ export function SprintsView({
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Sprints & Entregas</h1>
           <p className="text-xs text-[var(--ink-subtle)]">
-            Fluxo: Membro (Vermelho/Amarelo/Verde) → Diretor valida → Capitão/Dev aprova na reunião.
+            Acompanhe tarefas por sprint, bloqueios e validações.
           </p>
         </div>
 
@@ -829,51 +829,50 @@ export function SprintsView({
               const comments = state.taskComments.filter((c) => c.taskId === task.id);
               const isCommentsOpen = openCommentsTaskId === task.id;
 
+              const hasDetails = Boolean(
+                task.description ||
+                  task.blockedReason ||
+                  task.impactedAreaIds.length > 0 ||
+                  task.externalUrl
+              );
+              const detailHint =
+                [
+                  task.blockedReason ? "bloqueio" : null,
+                  task.impactedAreaIds.length > 0
+                    ? `${task.impactedAreaIds.length} ${task.impactedAreaIds.length === 1 ? "área" : "áreas"}`
+                    : null,
+                  task.externalUrl ? "anexo" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || undefined;
+
               return (
                 <div
                   key={task.id}
-                  className="zeus-card rounded-xl p-4 space-y-3 border-[1.5px]"
-                  style={getAreaCardStyle(task.areaId, { emphasis: "medium" })}
+                  className="zeus-card rounded-xl px-4 py-3.5 space-y-2.5 transition-colors hover:border-[var(--hairline-strong)]"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
                     <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <AreaChip areaId={task.areaId} showName />
                         <PriorityBadge priority={task.priority} />
                         {taskSprint && effectiveSprintId === "all" && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)]/80 px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
-                            <Layers className="h-3 w-3 text-blue-400" />
-                            {taskSprint.name} · {formatIsoToBr(taskSprint.startDate)} →{" "}
-                            {formatIsoToBr(taskSprint.endDate)}
+                          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)] tabular-nums">
+                            <Layers className="h-3 w-3 text-[var(--ink-subtle)]" />
+                            {taskSprint.name}
                           </span>
                         )}
                         {task.blockedByAreaId && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-400">
                             <AlertOctagon className="h-3 w-3" />
-                            Bloqueado por {getAreaMeta(task.blockedByAreaId).shortCode}
+                            Bloq. {getAreaMeta(task.blockedByAreaId).shortCode}
                           </span>
                         )}
-                        {task.externalUrl && (
-                          <a
-                            href={task.externalUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
-                          >
-                            Anexo <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
                       </div>
-                      <h3 className="text-sm font-medium">{task.title}</h3>
-                      {task.description && (
-                        <p className="text-xs text-[var(--ink-subtle)]">{task.description}</p>
-                      )}
-                      {task.blockedReason && (
-                        <div className="rounded-md border border-rose-500/30 bg-rose-500/8 px-2.5 py-1 text-[11px] text-rose-300">
-                          <strong>Bloqueio:</strong> {task.blockedReason}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <h3 className="text-sm font-medium text-[var(--ink)] leading-snug">
+                        {task.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         {task.coAssigneeIds && task.coAssigneeIds.length > 1 ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             {task.coAssigneeIds
@@ -884,7 +883,7 @@ export function SprintsView({
                                   key={m.id}
                                   type="button"
                                   onClick={() => onOpenProfile(m.id)}
-                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)]/70 px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)] hover:text-amber-400"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
                                 >
                                   <MemberAvatar member={m} size="sm" />
                                   <span className="font-medium">{m.fullName.split(" ")[0]}</span>
@@ -898,32 +897,24 @@ export function SprintsView({
                           <button
                             type="button"
                             onClick={() => onOpenProfile(assignee.id)}
-                            className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-amber-400"
+                            className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
                           >
                             <MemberAvatar member={assignee} size="sm" />
-                            <strong>{assignee.fullName}</strong>
+                            <span className="font-medium">{assignee.fullName}</span>
                             {assignee.isGhost && (
-                              <span className="inline-flex items-center gap-0.5 rounded-full border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-medium text-violet-300">
+                              <span className="inline-flex items-center gap-0.5 rounded-full border border-violet-500/35 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-medium text-violet-300">
                                 <Ghost className="h-2.5 w-2.5" /> Fantasma
                               </span>
                             )}
                           </button>
                         ) : (
-                          <span className="text-xs text-[var(--ink-muted)]">Responsável: —</span>
+                          <span className="text-xs text-[var(--ink-subtle)]">Sem responsável</span>
                         )}
                         {assignee &&
                           (!task.coAssigneeIds || task.coAssigneeIds.length <= 1) &&
                           (!assignee.isGhost || assignee.roleConfirmed) && (
                             <RoleBadge role={assignee.role} />
                           )}
-                        {task.impactedAreaIds.length > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-subtle)]">
-                            Impacta:
-                            {task.impactedAreaIds.map((id) => (
-                              <AreaChip key={id} areaId={id} />
-                            ))}
-                          </span>
-                        )}
                       </div>
                     </div>
 
@@ -959,9 +950,9 @@ export function SprintsView({
                             setOpenCommentsTaskId(isCommentsOpen ? null : task.id)
                           }
                           title="Comentários e histórico"
-                          className={`h-7 px-2 rounded-md border text-[11px] inline-flex items-center gap-1 ${
+                          className={`h-7 px-2 rounded-md border text-[11px] inline-flex items-center gap-1 tabular-nums ${
                             comments.length > 0
-                              ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                              ? "border-sky-500/35 bg-sky-500/10 text-sky-400"
                               : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)]"
                           }`}
                         >
@@ -975,7 +966,7 @@ export function SprintsView({
                               type="button"
                               onClick={() => openEditTaskModal(task)}
                               title="Editar tarefa no pop-up"
-                              className="h-7 w-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink-subtle)] hover:text-sky-400"
+                              className="h-7 w-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
@@ -998,12 +989,12 @@ export function SprintsView({
                           onClick={() => toggleDirectorValidation(task.id)}
                           className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                             task.directorValidated
-                              ? "border-blue-500/40 bg-blue-500/15 text-sky-300"
+                              ? "border-blue-500/35 bg-blue-500/12 text-sky-400"
                               : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)]"
                           }`}
                         >
                           <Check className="h-3 w-3" />
-                          {task.directorValidated ? "Diretor validou" : "Validar (Diretor)"}
+                          {task.directorValidated ? "Validada" : "Validar"}
                         </button>
 
                         <button
@@ -1012,12 +1003,12 @@ export function SprintsView({
                           onClick={() => toggleMeetingApproval(task.id)}
                           className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                             task.meetingApproved
-                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                              ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-400"
                               : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)]"
                           }`}
                         >
                           <CheckCheck className="h-3 w-3" />
-                          {task.meetingApproved ? "Aprovado na Reunião" : "Aprovar (Reunião)"}
+                          {task.meetingApproved ? "Aprovada" : "Aprovar"}
                         </button>
 
                         {(canValidate || canApprove) &&
@@ -1030,7 +1021,7 @@ export function SprintsView({
                                 );
                                 setReturnReason("");
                               }}
-                              className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300 hover:bg-amber-500/20"
+                              className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-400 hover:bg-amber-500/20"
                             >
                               <RotateCcw className="h-3 w-3" /> Devolver
                             </button>
@@ -1038,6 +1029,51 @@ export function SprintsView({
                       </div>
                     </div>
                   </div>
+
+                  {hasDetails && (
+                    <ExpandableDetails label="Detalhes" summaryHint={detailHint}>
+                      <div className="space-y-2 text-xs">
+                        {task.description && (
+                          <p className="text-[var(--ink-muted)] leading-relaxed">
+                            {task.description}
+                          </p>
+                        )}
+                        {task.blockedReason && (
+                          <div className="rounded-md border border-rose-500/30 bg-rose-500/8 px-2.5 py-1.5 text-[11px] text-rose-400">
+                            <strong>Motivo do bloqueio:</strong> {task.blockedReason}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[var(--ink-subtle)]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {task.impactedAreaIds.length > 0 && (
+                              <span className="inline-flex flex-wrap items-center gap-1">
+                                Impacta:
+                                {task.impactedAreaIds.map((id) => (
+                                  <AreaChip key={id} areaId={id} />
+                                ))}
+                              </span>
+                            )}
+                            {taskSprint && (
+                              <span className="tabular-nums">
+                                · Sprint: {formatIsoToBr(taskSprint.startDate)} →{" "}
+                                {formatIsoToBr(taskSprint.endDate)}
+                              </span>
+                            )}
+                          </div>
+                          {task.externalUrl && (
+                            <a
+                              href={task.externalUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-sky-400 hover:underline font-medium"
+                            >
+                              Abrir anexo <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </ExpandableDetails>
+                  )}
 
                   {returnReasonTaskId === task.id && (
                     <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 flex flex-col sm:flex-row gap-2">

@@ -50,6 +50,7 @@ import {
   ReportsBarChart,
   StatusDonutChart,
 } from "./Charts";
+import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
 import type { NavTab } from "./AppShell";
 
@@ -357,32 +358,41 @@ export function DashboardView({
 
       {/* Active Sprint Blockers Alert */}
       {blockedTasks.length > 0 && (
-        <div className="zeus-card rounded-xl p-3.5 border-rose-500/45 bg-rose-500/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="flex items-start gap-2.5">
-            <AlertOctagon className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <div className="text-xs font-semibold text-rose-300">
-                {blockedTasks.length} entrega(s) bloqueada(s) na Sprint atual
-              </div>
-              <div className="flex flex-wrap gap-2 text-[11px] text-[var(--ink-muted)]">
-                {blockedTasks.map((bt) => (
-                  <span key={bt.id} className="inline-flex items-center gap-1.5">
-                    <AreaChip areaId={bt.areaId} />
-                    <span>→ aguarda</span>
-                    {bt.blockedByAreaId && <AreaChip areaId={bt.blockedByAreaId} />}
-                    <span className="truncate max-w-[220px]">({bt.title})</span>
-                  </span>
-                ))}
-              </div>
+        <div className="zeus-card rounded-xl p-3.5 border-rose-500/40 bg-rose-500/8 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertOctagon className="h-4 w-4 text-rose-400 shrink-0" />
+              <span className="text-xs font-semibold text-rose-400">
+                {blockedTasks.length}{" "}
+                {blockedTasks.length === 1 ? "entrega bloqueada" : "entregas bloqueadas"} na Sprint atual
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("sprints")}
+              className="self-start sm:self-center rounded-md border border-rose-500/35 bg-rose-500/12 px-2.5 py-1 text-[11px] font-medium text-rose-400 hover:bg-rose-500/20 shrink-0"
+            >
+              Resolver bloqueios
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("sprints")}
-            className="self-start sm:self-center rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/25 shrink-0"
+          <ExpandableDetails
+            label="Detalhes"
+            summaryHint={`${blockedTasks.length} ${blockedTasks.length === 1 ? "bloqueio" : "bloqueios"}`}
           >
-            Resolver bloqueios
-          </button>
+            <div className="flex flex-wrap gap-2 text-[11px] text-[var(--ink-muted)]">
+              {blockedTasks.map((bt) => (
+                <span
+                  key={bt.id}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)]/70 px-2 py-1"
+                >
+                  <AreaChip areaId={bt.areaId} />
+                  <span>→</span>
+                  {bt.blockedByAreaId && <AreaChip areaId={bt.blockedByAreaId} />}
+                  <span className="truncate max-w-[220px]">{bt.title}</span>
+                </span>
+              ))}
+            </div>
+          </ExpandableDetails>
         </div>
       )}
 
@@ -478,12 +488,7 @@ export function DashboardView({
       {/* Row 1: Simulador de Previsão & Metas + Visor 3D Conceitual */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <section className="lg:col-span-2 zeus-card rounded-xl p-4 space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold">Previsão & Metas até a Competição</h2>
-            <p className="text-[11px] text-[var(--ink-subtle)]">
-              Simule marcos como &ldquo;faltando 200 dias&rdquo; e veja se a equipe está adiantada, no prazo ou atrasada em relação à curva ideal SAE.
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold">Previsão & Metas até a Competição</h2>
           <ForecastCurveChart actualPct={teamPercentage} currentDaysRemaining={daysUntilComp} />
         </section>
 
@@ -494,15 +499,10 @@ export function DashboardView({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <section className="lg:col-span-2 zeus-card rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Flame className="h-4 w-4 text-amber-500" />
-                Mapa de Calor das 11 Áreas
-              </h2>
-              <p className="text-[11px] text-[var(--ink-subtle)]">
-                Saúde combinada de Relatório, Sprint atual e conexões entre áreas
-              </p>
-            </div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <Flame className="h-4 w-4 text-amber-500" />
+              Mapa de Calor das 11 Áreas
+            </h2>
             <button
               onClick={() => onNavigate("areas")}
               className="text-xs text-sky-400 hover:underline flex items-center gap-1"
@@ -526,7 +526,9 @@ export function DashboardView({
                 <BarChart3 className="h-4 w-4 text-blue-500" />
                 Top Relatórios Técnicos
               </h2>
-              <span className="font-mono text-[10px] text-amber-400">Média {teamPercentage}%</span>
+              <span className="font-mono text-[10px] text-amber-400 tabular-nums">
+                Média {teamPercentage}%
+              </span>
             </div>
             <ReportsBarChart items={byArea} />
           </section>
@@ -542,15 +544,10 @@ export function DashboardView({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <section className="lg:col-span-2 zeus-card rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-emerald-500" />
-                Na Sala Agora ({labEntries.length})
-              </h2>
-              <p className="text-[11px] text-[var(--ink-subtle)]">
-                Check-in manual + janelas livres da grade da faculdade neste horário
-              </p>
-            </div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-emerald-500" />
+              Na Sala Agora ({labEntries.length})
+            </h2>
             <button
               onClick={toggleMyLabPresence}
               className={`zeus-btn rounded-md border px-2.5 py-1 text-xs font-medium ${
@@ -662,7 +659,7 @@ export function DashboardView({
               return (
                 <div
                   key={ann.id}
-                  className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)]/60 p-3 space-y-1"
+                  className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)]/60 p-3 space-y-1.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="text-xs font-semibold flex items-center gap-1.5">
@@ -678,10 +675,16 @@ export function DashboardView({
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--ink-muted)] leading-relaxed">{ann.content}</p>
-                  <div className="text-[10px] text-[var(--ink-subtle)] font-mono">
+                  <div className="text-[10px] text-[var(--ink-subtle)] font-mono tabular-nums">
                     {author?.fullName ?? "Liderança"} · {ann.createdAt}
                   </div>
+                  {ann.content && (
+                    <ExpandableDetails label="Detalhes">
+                      <p className="text-[11px] text-[var(--ink-muted)] leading-relaxed">
+                        {ann.content}
+                      </p>
+                    </ExpandableDetails>
+                  )}
                 </div>
               );
             })}
@@ -689,18 +692,14 @@ export function DashboardView({
         </section>
       </div>
 
-      {/* Row 4: Mapa de Cores das Áreas (Guia visual permanente para novos membros) */}
+      {/* Row 4: Mapa de Cores das Áreas */}
       <section className="zeus-card rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <Palette className="h-4 w-4 text-sky-400" />
-              Mapa de Cores das Áreas · Guia Visual da Equipe
-            </h2>
-            <p className="text-[11px] text-[var(--ink-subtle)]">
-              Cada cor identifica instantaneamente a área responsável nas Sprints, no Grafo Obsidian, no Acervo e nos Relatórios.
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <Palette className="h-4 w-4 text-sky-400" />
+            Mapa de Cores das Áreas
+          </h2>
+          <span className="text-[11px] text-[var(--ink-subtle)]">11 divisões</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -714,8 +713,9 @@ export function DashboardView({
                 <button
                   key={area.id}
                   type="button"
+                  title={area.description}
                   onClick={() => onNavigate("areas")}
-                  className="zeus-area-card text-left rounded-xl border-[1.5px] p-3 space-y-1.5"
+                  className="zeus-area-card text-left rounded-xl border-[1.5px] p-3 space-y-2"
                   style={getAreaCardStyle(area.id, { emphasis: "strong" })}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -730,9 +730,6 @@ export function DashboardView({
                     />
                   </div>
                   <div className="text-xs font-semibold text-[var(--ink)] truncate">{area.name}</div>
-                  <div className="text-[10px] text-[var(--ink-muted)] line-clamp-2">
-                    {area.description}
-                  </div>
                 </button>
               ))}
             </div>
@@ -741,31 +738,29 @@ export function DashboardView({
           <div className="space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90 flex items-center gap-1.5">
               <Briefcase className="h-3.5 w-3.5 text-amber-400" />
-              Divisão Corporativa / Empresarial ({CORPORATE_AREAS.length})
+              Divisão Corporativa ({CORPORATE_AREAS.length})
             </div>
             <div className="space-y-2.5">
               {CORPORATE_AREAS.map((area) => (
                 <button
                   key={area.id}
                   type="button"
+                  title={area.description}
                   onClick={() => onNavigate(area.id as NavTab)}
-                  className="zeus-area-card w-full text-left rounded-xl border-[1.5px] p-3 flex items-start gap-2.5"
+                  className="zeus-area-card w-full text-left rounded-xl border-[1.5px] p-3 flex items-center gap-2.5"
                   style={getAreaCardStyle(area.id, { emphasis: "strong" })}
                 >
                   <span
-                    className="h-3 w-3 rounded-full shrink-0 mt-0.5 ring-2 ring-white/25 dark:ring-black/30"
+                    className="h-3 w-3 rounded-full shrink-0 ring-2 ring-white/25 dark:ring-black/30"
                     style={{ backgroundColor: area.colorHex }}
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-[var(--ink)]">{area.name}</span>
-                      <span
-                        className={`rounded border px-1.5 py-0.2 font-mono text-[10px] font-bold ${area.chipClass}`}
-                      >
-                        {area.shortCode}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-[var(--ink-muted)] mt-0.5">{area.description}</div>
+                  <div className="min-w-0 flex-1 flex items-center justify-between gap-1">
+                    <span className="text-xs font-semibold text-[var(--ink)]">{area.name}</span>
+                    <span
+                      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${area.chipClass}`}
+                    >
+                      {area.shortCode}
+                    </span>
                   </div>
                 </button>
               ))}

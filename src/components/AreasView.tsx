@@ -32,6 +32,7 @@ import type { NavTab } from "./AppShell";
 import { AreaFeatureRequestsPanel } from "./AreaFeatureRequestsPanel";
 import { AreaChip, RoleBadge } from "./Badge";
 import { GaugeRing } from "./Charts";
+import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
 
 export function AreasView({
@@ -155,7 +156,7 @@ export function AreasView({
             Áreas Técnicas SAE & Espaço Privado ({state.activeSeason})
           </h1>
           <p className="text-xs text-[var(--ink-subtle)]">
-            As 8 áreas técnicas de engenharia da aeronave. Marketing, Gestão e Financeiro ficam na divisão Corporativa da barra lateral.
+            Relatórios individuais, dependências e notas privadas por área técnica.
           </p>
         </div>
 
@@ -327,34 +328,41 @@ export function AreasView({
           <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)]/60 p-3 space-y-2 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-sky-400">
               <GitBranch className="h-3.5 w-3.5" />
-              Dependências entre Relatórios ({area.shortCode})
+              Dependências entre áreas ({area.shortCode})
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-              <div>
-                <span className="text-[var(--ink-subtle)] block mb-1">Recebe dados de:</span>
-                {receivesFromAreaIds.length === 0 ? (
-                  <span className="text-[var(--ink-subtle)]">Nenhuma mapeada ainda</span>
-                ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {receivesFromAreaIds.map((id) => (
-                      <AreaChip key={id} areaId={id} showName />
-                    ))}
-                  </div>
-                )}
+            <ExpandableDetails
+              label="Detalhes"
+              summaryHint={`${receivesFromAreaIds.length} entradas · ${feedsIntoAreaIds.length} saídas`}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div>
+                  <span className="text-[var(--ink-subtle)] block mb-1">Recebe dados de:</span>
+                  {receivesFromAreaIds.length === 0 ? (
+                    <span className="text-[var(--ink-subtle)]">Nenhuma mapeada ainda</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {receivesFromAreaIds.map((id) => (
+                        <AreaChip key={id} areaId={id} showName />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <span className="text-[var(--ink-subtle)] block mb-1">
+                    Alimenta os relatórios de:
+                  </span>
+                  {feedsIntoAreaIds.length === 0 ? (
+                    <span className="text-[var(--ink-subtle)]">Nenhuma mapeada ainda</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {feedsIntoAreaIds.map((id) => (
+                        <AreaChip key={id} areaId={id} showName />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <span className="text-[var(--ink-subtle)] block mb-1">Alimenta os relatórios de:</span>
-                {feedsIntoAreaIds.length === 0 ? (
-                  <span className="text-[var(--ink-subtle)]">Nenhuma mapeada ainda</span>
-                ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {feedsIntoAreaIds.map((id) => (
-                      <AreaChip key={id} areaId={id} showName />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            </ExpandableDetails>
           </div>
 
           {canEditArea && (
@@ -657,24 +665,33 @@ export function AreasView({
                                 )}
                               </div>
                             </div>
-                            <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                              {note.content}
-                            </p>
-                            <div className="flex items-center justify-between text-[11px] text-[var(--ink-subtle)]">
-                              <span>
-                                {author?.fullName ?? "Membro"} · {note.updatedAt}
-                              </span>
-                              {note.externalUrl && (
-                                <a
-                                  href={note.externalUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-sky-400 hover:underline"
-                                >
-                                  Abrir link <ExternalLink className="h-3 w-3" />
-                                </a>
-                              )}
+                            <div className="text-[11px] text-[var(--ink-subtle)] tabular-nums">
+                              {author?.fullName ?? "Membro"} · {note.updatedAt}
                             </div>
+                            {(note.content || note.externalUrl) && (
+                              <ExpandableDetails
+                                label="Detalhes"
+                                summaryHint={note.externalUrl ? "com anexo" : undefined}
+                              >
+                                <div className="space-y-2">
+                                  {note.content && (
+                                    <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
+                                      {note.content}
+                                    </p>
+                                  )}
+                                  {note.externalUrl && (
+                                    <a
+                                      href={note.externalUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
+                                    >
+                                      Abrir link <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              </ExpandableDetails>
+                            )}
                           </>
                         )}
                       </div>

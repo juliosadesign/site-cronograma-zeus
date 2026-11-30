@@ -261,7 +261,7 @@ export function getAreaMeta(areaId: string): Area {
   );
 }
 
-/** Builds full-square tinted background, 4-sided border and glow from any hex color. */
+/** Builds full-square uniform area tint, 4-sided border, and subtle edge highlight from hex. */
 export function buildTintedCardStyle(
   colorHex: string,
   options?: { active?: boolean; emphasis?: "strong" | "medium" | "subtle" }
@@ -271,36 +271,36 @@ export function buildTintedCardStyle(
 
   if (emphasis === "subtle") {
     return {
-      background: `linear-gradient(160deg, ${colorHex}1a 0%, ${colorHex}08 55%, transparent 100%)`,
-      borderColor: `${colorHex}66`,
-      boxShadow: `inset 0 1px 0 ${colorHex}33`,
+      background: `${colorHex}0d`,
+      borderColor: `${colorHex}45`,
+      boxShadow: `inset 0 1px 0 ${colorHex}20`,
     };
   }
 
   if (emphasis === "medium") {
     return active
       ? {
-          background: `linear-gradient(135deg, ${colorHex}36 0%, ${colorHex}1c 100%)`,
-          borderColor: `${colorHex}ee`,
-          boxShadow: `0 0 0 1px ${colorHex}99, inset 0 1px 0 ${colorHex}55`,
+          background: `${colorHex}26`,
+          borderColor: `${colorHex}dd`,
+          boxShadow: `0 0 0 1px ${colorHex}75, inset 0 1px 0 ${colorHex}35`,
         }
       : {
-          background: `linear-gradient(135deg, ${colorHex}22 0%, ${colorHex}10 65%, ${colorHex}08 100%)`,
-          borderColor: `${colorHex}78`,
-          boxShadow: `inset 0 1px 0 ${colorHex}38`,
+          background: `${colorHex}17`,
+          borderColor: `${colorHex}58`,
+          boxShadow: `inset 0 1px 0 ${colorHex}26`,
         };
   }
 
   return active
     ? {
-        background: `linear-gradient(135deg, ${colorHex}42 0%, ${colorHex}24 55%, ${colorHex}14 100%)`,
+        background: `${colorHex}2e`,
         borderColor: colorHex,
-        boxShadow: `0 0 0 1px ${colorHex}cc, 0 10px 26px -8px ${colorHex}55, inset 0 1px 0 ${colorHex}66`,
+        boxShadow: `0 0 0 1px ${colorHex}bb, 0 8px 20px -10px ${colorHex}55, inset 0 1px 0 ${colorHex}45`,
       }
     : {
-        background: `linear-gradient(135deg, ${colorHex}30 0%, ${colorHex}18 60%, ${colorHex}0e 100%)`,
-        borderColor: `${colorHex}99`,
-        boxShadow: `inset 0 1px 0 ${colorHex}45, 0 4px 14px -8px ${colorHex}38`,
+        background: `${colorHex}1f`,
+        borderColor: `${colorHex}75`,
+        boxShadow: `inset 0 1px 0 ${colorHex}33, 0 2px 8px -6px ${colorHex}35`,
       };
 }
 

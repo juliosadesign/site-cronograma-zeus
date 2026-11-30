@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ExternalLink, GitCommitHorizontal, Lock, Plus, Trash2 } from "lucide-react";
-import { buildTintedCardStyle, canManageArea, isTopLeadership } from "@/lib/domain";
+import { canManageArea, isTopLeadership } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { AircraftConcept, AircraftRevisionStatus } from "@/lib/types";
+import { ExpandableDetails } from "./ExpandableDetails";
 
 const REV_STATUS_META: Record<
   AircraftRevisionStatus,
@@ -222,17 +223,13 @@ export function DesignFreezeView() {
               <div
                 key={rev.id}
                 className="zeus-card rounded-xl p-4 space-y-3 border-[1.5px]"
-                style={buildTintedCardStyle(
+                style={
                   rev.status === "competition"
-                    ? "#f59e0b"
+                    ? { borderColor: "rgba(245, 158, 11, 0.45)" }
                     : rev.status === "frozen"
-                    ? "#2dd4bf"
-                    : "#71717a",
-                  {
-                    active: rev.status === "competition",
-                    emphasis: rev.status === "draft" ? "subtle" : "medium",
-                  }
-                )}
+                    ? { borderColor: "rgba(45, 212, 191, 0.35)" }
+                    : undefined
+                }
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -300,19 +297,27 @@ export function DesignFreezeView() {
                   </div>
                 </div>
 
-                {rev.notes && (
-                  <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{rev.notes}</p>
-                )}
-
-                {rev.externalUrl && (
-                  <a
-                    href={rev.externalUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
+                {(rev.notes || rev.externalUrl) && (
+                  <ExpandableDetails
+                    label="Detalhes"
+                    summaryHint={rev.externalUrl ? "CAD / notas" : undefined}
                   >
-                    Abrir CAD / Documentação congelada <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                    <div className="space-y-2">
+                      {rev.notes && (
+                        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{rev.notes}</p>
+                      )}
+                      {rev.externalUrl && (
+                        <a
+                          href={rev.externalUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
+                        >
+                          Abrir CAD / Documentação congelada <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </ExpandableDetails>
                 )}
               </div>
             );

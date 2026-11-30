@@ -7,7 +7,6 @@ import {
   canApproveInMeeting,
   canManageArea,
   computeDaysUntil,
-  getAreaCardStyle,
   getAreaMeta,
   parseFlexibleDateInput,
   ZEUS_AREAS,
@@ -15,6 +14,7 @@ import {
 import { useZeus } from "@/lib/store";
 import type { CalendarCategory } from "@/lib/types";
 import { AreaChip } from "./Badge";
+import { ExpandableDetails } from "./ExpandableDetails";
 
 const CATEGORY_META: Record<
   CalendarCategory,
@@ -697,15 +697,17 @@ export function CalendarView() {
                   const isComp = ev.category === "competition";
                   const cardStyle = isComp
                     ? buildTintedCardStyle("#f59e0b", { active: true, emphasis: "strong" })
-                    : ev.areaId
-                    ? getAreaCardStyle(ev.areaId, { emphasis: "medium" })
-                    : buildTintedCardStyle(CATEGORY_META[ev.category].hex, { emphasis: "medium" });
+                    : undefined;
 
                   return (
                     <div
                       key={ev.id}
                       style={cardStyle}
-                      className="rounded-xl border p-3 space-y-1.5"
+                      className={
+                        isComp
+                          ? "rounded-xl border p-3 space-y-1.5"
+                          : "zeus-card rounded-xl p-3 space-y-1.5"
+                      }
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span
@@ -728,10 +730,14 @@ export function CalendarView() {
                         )}
                       </div>
                       <div className="text-xs font-semibold text-[var(--ink)]">{ev.title}</div>
-                      {ev.description && (
-                        <div className="text-[11px] text-[var(--ink-muted)]">{ev.description}</div>
-                      )}
                       {ev.areaId && <AreaChip areaId={ev.areaId} showName />}
+                      {ev.description && (
+                        <ExpandableDetails label="Detalhes">
+                          <div className="text-[11px] text-[var(--ink-muted)] leading-relaxed">
+                            {ev.description}
+                          </div>
+                        </ExpandableDetails>
+                      )}
                     </div>
                   );
                 })}

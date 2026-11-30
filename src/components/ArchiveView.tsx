@@ -13,10 +13,11 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { canManageArea, getAreaCardStyle, ZEUS_AREAS } from "@/lib/domain";
+import { canManageArea, ZEUS_AREAS } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { ArchiveDocType, ArchiveDocument } from "@/lib/types";
 import { AreaChip } from "./Badge";
+import { ExpandableDetails } from "./ExpandableDetails";
 
 const DOC_TYPE_META: Record<ArchiveDocType, { label: string; badgeClass: string }> = {
   relatorio: { label: "Relatório SAE", badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-400" },
@@ -301,8 +302,7 @@ export function ArchiveView() {
             return (
               <div
                 key={doc.id}
-                className="zeus-card rounded-xl p-4 space-y-2.5 border-[1.5px]"
-                style={getAreaCardStyle(doc.areaId, { emphasis: "medium" })}
+                className="zeus-card rounded-xl p-4 space-y-2.5 transition-colors hover:border-[var(--hairline-strong)]"
               >
                 {isEditing ? (
                   <div className="space-y-2">
@@ -406,16 +406,35 @@ export function ArchiveView() {
                     </div>
 
                     <div className="text-sm font-semibold">{doc.title}</div>
-                    {doc.summary && (
-                      <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{doc.summary}</p>
+
+                    {(doc.summary || doc.impactedAreaIds.length > 0) && (
+                      <ExpandableDetails
+                        label="Detalhes"
+                        summaryHint={
+                          doc.impactedAreaIds.length > 0
+                            ? `${doc.impactedAreaIds.length} ${doc.impactedAreaIds.length === 1 ? "área" : "áreas"}`
+                            : undefined
+                        }
+                      >
+                        <div className="space-y-2">
+                          {doc.summary && (
+                            <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
+                              {doc.summary}
+                            </p>
+                          )}
+                          {doc.impactedAreaIds.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1 text-[11px] text-[var(--ink-subtle)]">
+                              <span>Impacta:</span>
+                              {doc.impactedAreaIds.map((id) => (
+                                <AreaChip key={id} areaId={id} subtle />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </ExpandableDetails>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--hairline)]">
-                      <div className="flex flex-wrap gap-1">
-                        {doc.impactedAreaIds.map((id) => (
-                          <AreaChip key={id} areaId={id} subtle />
-                        ))}
-                      </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[var(--hairline)]">
                       <a
                         href={doc.externalUrl}
                         target="_blank"

@@ -31,6 +31,7 @@ import { useZeus } from "@/lib/store";
 import type { FinancialKind, FinancialStatus, MarketingKind, MarketingStatus } from "@/lib/types";
 import { AreaFeatureRequestsPanel } from "./AreaFeatureRequestsPanel";
 import { AreaChip, AreaRoleBadge } from "./Badge";
+import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
 
 function formatBRL(cents: number): string {
@@ -758,8 +759,7 @@ function MarketingModule() {
           return (
             <div
               key={c.id}
-              className="zeus-card rounded-xl p-4 space-y-2.5 border"
-              style={getAreaCardStyle("marketing", { emphasis: "subtle" })}
+              className="zeus-card rounded-xl p-4 space-y-2.5 transition-colors hover:border-[var(--hairline-strong)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -767,45 +767,12 @@ function MarketingModule() {
                     {MKT_KIND_LABEL[c.kind]}
                   </span>
                   {c.dueDate && (
-                    <span className="font-mono text-[10px] text-[var(--ink-subtle)]">
+                    <span className="font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums">
                       {c.dueDate}
                     </span>
                   )}
                 </div>
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => deleteMarketingCampaign(c.id)}
-                    className="text-[var(--ink-subtle)] hover:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <div className="text-sm font-semibold">{c.title}</div>
-              {c.partnerOrChannel && (
-                <div className="text-xs text-fuchsia-300/90">{c.partnerOrChannel}</div>
-              )}
-              {c.notes && (
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{c.notes}</p>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--hairline)]">
-                <div className="flex flex-wrap gap-1">
-                  {c.impactedAreaIds.map((id) => (
-                    <AreaChip key={id} areaId={id} subtle />
-                  ))}
-                </div>
                 <div className="flex items-center gap-2">
-                  {c.externalUrl && (
-                    <a
-                      href={c.externalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
-                    >
-                      Material <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
                   <button
                     type="button"
                     disabled={!canEdit}
@@ -814,8 +781,50 @@ function MarketingModule() {
                   >
                     {st.label}
                   </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => deleteMarketingCampaign(c.id)}
+                      className="text-[var(--ink-subtle)] hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
+              <div className="text-sm font-semibold">{c.title}</div>
+              {c.partnerOrChannel && (
+                <div className="text-xs text-fuchsia-300/90">{c.partnerOrChannel}</div>
+              )}
+              {(c.notes || c.impactedAreaIds.length > 0 || c.externalUrl) && (
+                <ExpandableDetails
+                  label="Detalhes"
+                  summaryHint={c.externalUrl ? "com material" : undefined}
+                >
+                  <div className="space-y-2">
+                    {c.notes && (
+                      <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{c.notes}</p>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1">
+                        {c.impactedAreaIds.map((id) => (
+                          <AreaChip key={id} areaId={id} subtle />
+                        ))}
+                      </div>
+                      {c.externalUrl && (
+                        <a
+                          href={c.externalUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
+                        >
+                          Material <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </ExpandableDetails>
+              )}
             </div>
           );
         })}
@@ -977,8 +986,7 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
             return (
               <div
                 key={okr.id}
-                className="rounded-xl border p-3.5 space-y-2"
-                style={getAreaCardStyle(okr.areaId ?? "gestao", { emphasis: "medium" })}
+                className="zeus-card rounded-xl p-3.5 space-y-2 transition-colors hover:border-[var(--hairline-strong)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -993,7 +1001,7 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-blue-400">
+                    <span className="font-mono text-xs font-semibold text-blue-400 tabular-nums">
                       {okr.progress}%
                     </span>
                     {canEdit && (
@@ -1008,9 +1016,6 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
                   </div>
                 </div>
                 <div className="text-xs font-semibold">{okr.title}</div>
-                {okr.keyResult && (
-                  <div className="text-[11px] text-[var(--ink-muted)]">{okr.keyResult}</div>
-                )}
                 <input
                   type="range"
                   min={0}
@@ -1021,6 +1026,13 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
                   onChange={(e) => updateTeamOKRProgress(okr.id, Number(e.target.value))}
                   className="w-full accent-blue-500 cursor-pointer disabled:cursor-default"
                 />
+                {okr.keyResult && (
+                  <ExpandableDetails label="Detalhes">
+                    <div className="text-[11px] text-[var(--ink-muted)] leading-relaxed">
+                      {okr.keyResult}
+                    </div>
+                  </ExpandableDetails>
+                )}
               </div>
             );
           })}
