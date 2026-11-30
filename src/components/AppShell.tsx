@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Archive,
   Briefcase,
@@ -25,7 +25,6 @@ import {
   PanelLeftOpen,
   Rocket,
   RotateCcw,
-  Search,
   ShieldCheck,
   Sun,
   Users,
@@ -41,7 +40,6 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { useZeus } from "@/lib/store";
 import type { SeasonYear } from "@/lib/types";
-import { RoleBadge } from "./Badge";
 import { MemberAvatar } from "./MemberAvatar";
 
 export type NavTab =
@@ -61,7 +59,30 @@ export type NavTab =
   | "admin";
 
 const THEME_KEY = "zeus_theme";
+const THEME_EVENT = "zeus-theme-change";
 const SIDEBAR_KEY = "zeus_sidebar_collapsed";
+const SIDEBAR_EVENT = "zeus-sidebar-change";
+
+function subscribeStorageEvent(eventName: string, callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(eventName, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(eventName, callback);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  if (typeof window === "undefined") return true;
+  const saved = localStorage.getItem(THEME_KEY);
+  return saved ? saved === "dark" : true;
+}
+
+function getSidebarSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(SIDEBAR_KEY) === "1";
+}
 
 export function AppShell({
   activeTab,
@@ -89,9 +110,16 @@ export function AppShell({
     signOut,
     setActiveSeason,
   } = useZeus();
-  const [dark, setDark] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
-  const [quickJump, setQuickJump] = useState("");
+  const dark = useSyncExternalStore(
+    (cb) => subscribeStorageEvent(THEME_EVENT, cb),
+    getThemeSnapshot,
+    () => true
+  );
+  const collapsed = useSyncExternalStore(
+    (cb) => subscribeStorageEvent(SIDEBAR_EVENT, cb),
+    getSidebarSnapshot,
+    () => false
+  );
   const [show2027Modal, setShow2027Modal] = useState(false);
 
   useEffect(() => {
@@ -104,26 +132,19 @@ export function AppShell({
   }, [show2027Modal]);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    const isDark = savedTheme ? savedTheme === "dark" : true;
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
-
-    const savedSidebar = localStorage.getItem(SIDEBAR_KEY);
-    if (savedSidebar === "1") setCollapsed(true);
-  }, []);
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
   const toggleTheme = () => {
     const next = !dark;
-    setDark(next);
     localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    document.documentElement.classList.toggle("dark", next);
+    window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   const toggleSidebar = () => {
     const next = !collapsed;
-    setCollapsed(next);
     localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+    window.dispatchEvent(new Event(SIDEBAR_EVENT));
   };
 
   const pendingCount = state.members.filter((m) => m.accountStatus === "pending").length;
@@ -194,40 +215,34 @@ export function AppShell({
     : [];
 
   const allNav = [...platformNav, ...corporateNav, ...managementNav];
-  const filteredPlatformNav = quickJump.trim()
-    ? platformNav.filter((i) => i.label.toLowerCase().includes(quickJump.toLowerCase()))
-    : platformNav;
-  const filteredCorporateNav = quickJump.trim()
-    ? corporateNav.filter((i) => i.label.toLowerCase().includes(quickJump.toLowerCase()))
-    : corporateNav;
-  const filteredMgmtNav = quickJump.trim()
-    ? managementNav.filter((i) => i.label.toLowerCase().includes(quickJump.toLowerCase()))
-    : managementNav;
-
   const approvedMembers = state.members.filter((m) => m.accountStatus === "approved");
 
   const activeNavClass =
-    "bg-blue-600/20 border-blue-500/70 text-[var(--ink)] shadow-[inset_3px_0_0_0_#3b82f6]";
+    "bg-[var(--surface-2)] text-[var(--ink)] border-[var(--hairline)] font-medium";
   const inactiveNavClass =
-    "text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]/70 border-transparent";
+    "text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]/50 border-transparent";
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--canvas)] text-[var(--ink)]">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 border-r border-[var(--hairline)] bg-[var(--surface-1)] transition-[width] duration-200 z-30 ${
-          collapsed ? "md:w-[68px]" : "md:w-64"
+          collapsed ? "md:w-[58px]" : "md:w-[232px]"
         }`}
       >
-        <div className="h-14 px-3 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
-          <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "mx-auto" : ""}`}>
-            <div className="h-7 w-7 rounded-lg bg-[#0f172a] border border-amber-500/50 flex items-center justify-center text-amber-400 shrink-0">
-              <Zap className="h-4 w-4 fill-amber-400" />
+        <div className="h-12 px-3 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
+          <div className={`flex items-center gap-2 min-w-0 ${collapsed ? "mx-auto" : ""}`}>
+            <div className="h-6 w-6 rounded-md bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-500 shrink-0">
+              <Zap className="h-3.5 w-3.5 fill-amber-500" />
             </div>
             {!collapsed && (
-              <div className="min-w-0">
-                <div className="text-sm font-semibold tracking-tight truncate">Zeus AeroDesign</div>
-                <div className="text-[11px] text-[var(--ink-subtle)] truncate">UEMA · SAE Brasil SJC</div>
+              <div className="min-w-0 flex items-baseline gap-1.5">
+                <span className="font-display text-sm font-bold tracking-tight truncate">
+                  ZEUS
+                </span>
+                <span className="font-mono text-[10px] text-[var(--ink-subtle)] tracking-wider">
+                  UEMA
+                </span>
               </div>
             )}
           </div>
@@ -237,7 +252,7 @@ export function AppShell({
               onClick={toggleSidebar}
               title="Retrair menu lateral"
               aria-label="Retrair menu lateral"
-              className="h-7 w-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink-subtle)] hover:text-blue-400 shrink-0"
+              className="h-6 w-6 rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] shrink-0 transition-colors"
             >
               <PanelLeftClose className="h-3.5 w-3.5" />
             </button>
@@ -250,37 +265,22 @@ export function AppShell({
               onClick={toggleSidebar}
               title="Expandir menu lateral"
               aria-label="Expandir menu lateral"
-              className="h-8 w-full rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink-subtle)] hover:text-blue-400"
+              className="h-7 w-full rounded flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors"
             >
-              <PanelLeftOpen className="h-4 w-4" />
+              <PanelLeftOpen className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        {!collapsed && (
-          <div className="px-3 pt-3 pb-1">
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 text-[var(--ink-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={quickJump}
-                onChange={(e) => setQuickJump(e.target.value)}
-                placeholder="Filtrar menu..."
-                className="w-full h-8 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] pl-8 pr-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:outline-none focus:border-blue-500/60"
-              />
-            </div>
-          </div>
-        )}
-
-        <nav data-tour="sidebar-nav" className="flex-1 p-2.5 space-y-4 overflow-y-auto">
+        <nav data-tour="sidebar-nav" className="flex-1 px-2 py-3 space-y-4 overflow-y-auto">
           {/* Group 1: Engenharia & Plataforma */}
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {!collapsed && (
-              <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-subtle)]">
-                Engenharia & Sprints
+              <div className="px-2.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                Engenharia
               </div>
             )}
-            {filteredPlatformNav.map((item) => {
+            {platformNav.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
@@ -288,15 +288,19 @@ export function AppShell({
                   key={item.id}
                   title={item.label}
                   onClick={() => onTabChange(item.id)}
-                  className={`zeus-btn w-full flex items-center ${
-                    collapsed ? "justify-center px-0 py-2" : "justify-between px-3 py-1.5"
-                  } rounded-lg text-[13px] font-medium border ${
+                  className={`w-full flex items-center ${
+                    collapsed ? "justify-center px-0 py-2" : "justify-between px-2.5 py-1.5"
+                  } rounded-md text-[13px] border transition-colors ${
                     active ? activeNavClass : inactiveNavClass
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-blue-400" : ""}`} />
-                    {!collapsed && <span>{item.label}</span>}
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        active ? "text-amber-500" : "opacity-75"
+                      }`}
+                    />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
                   </span>
                 </button>
               );
@@ -304,14 +308,14 @@ export function AppShell({
           </div>
 
           {/* Group 2: Corporativo / Empresarial */}
-          {filteredCorporateNav.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-[var(--hairline)]">
+          {corporateNav.length > 0 && (
+            <div className="space-y-0.5 pt-2.5 border-t border-[var(--hairline)]">
               {!collapsed && (
-                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-400/90">
-                  Corporativo / Empresarial
+                <div className="px-2.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                  Corporativo
                 </div>
               )}
-              {filteredCorporateNav.map((item) => {
+              {corporateNav.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 const meta = getAreaMeta(item.areaId);
@@ -320,27 +324,18 @@ export function AppShell({
                     key={item.id}
                     title={item.locked ? `${item.label} (Acesso restrito)` : item.label}
                     onClick={() => onTabChange(item.id)}
-                    style={
-                      active
-                        ? {
-                            borderColor: `${meta.colorHex}aa`,
-                            backgroundColor: `${meta.colorHex}1c`,
-                            boxShadow: `inset 3px 0 0 0 ${meta.colorHex}`,
-                          }
-                        : undefined
-                    }
-                    className={`zeus-btn w-full flex items-center ${
-                      collapsed ? "justify-center px-0 py-2" : "justify-between px-3 py-1.5"
-                    } rounded-lg text-[13px] font-medium border ${
-                      active ? "text-[var(--ink)]" : inactiveNavClass
+                    className={`w-full flex items-center ${
+                      collapsed ? "justify-center px-0 py-2" : "justify-between px-2.5 py-1.5"
+                    } rounded-md text-[13px] border transition-colors ${
+                      active ? activeNavClass : inactiveNavClass
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="h-2 w-2 rounded-full shrink-0"
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: meta.colorHex }}
                       />
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
                       {!collapsed && <span className="truncate">{item.label}</span>}
                     </span>
                     {!collapsed && item.locked && (
@@ -353,14 +348,14 @@ export function AppShell({
           )}
 
           {/* Group 3: Liderança */}
-          {filteredMgmtNav.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-[var(--hairline)]">
+          {managementNav.length > 0 && (
+            <div className="space-y-0.5 pt-2.5 border-t border-[var(--hairline)]">
               {!collapsed && (
-                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-subtle)]">
+                <div className="px-2.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
                   Liderança
                 </div>
               )}
-              {filteredMgmtNav.map((item) => {
+              {managementNav.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 return (
@@ -368,23 +363,27 @@ export function AppShell({
                     key={item.id}
                     title={item.label}
                     onClick={() => onTabChange(item.id)}
-                    className={`zeus-btn relative w-full flex items-center ${
-                      collapsed ? "justify-center px-0 py-2" : "justify-between px-3 py-1.5"
-                    } rounded-lg text-[13px] font-medium border ${
+                    className={`relative w-full flex items-center ${
+                      collapsed ? "justify-center px-0 py-2" : "justify-between px-2.5 py-1.5"
+                    } rounded-md text-[13px] border transition-colors ${
                       active ? activeNavClass : inactiveNavClass
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className={`h-4 w-4 shrink-0 ${active ? "text-blue-400" : ""}`} />
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          active ? "text-amber-500" : "opacity-75"
+                        }`}
+                      />
                       {!collapsed && <span>{item.label}</span>}
                     </span>
                     {!collapsed && item.badge ? (
-                      <span className="rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 px-1.5 font-mono text-[10px]">
+                      <span className="rounded-full bg-amber-500/15 text-amber-500 px-1.5 font-mono text-[10px] font-medium tabular-nums">
                         {item.badge}
                       </span>
                     ) : null}
                     {collapsed && item.badge ? (
-                      <span className="absolute top-1 right-1.5 h-2 w-2 rounded-full bg-amber-500" />
+                      <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
                     ) : null}
                   </button>
                 );
@@ -393,33 +392,35 @@ export function AppShell({
           )}
         </nav>
 
-        <div className="p-2.5 border-t border-[var(--hairline)] space-y-2">
+        <div className="p-2 border-t border-[var(--hairline)] space-y-1.5">
           <button
             onClick={() => onOpenProfile(currentUser.id)}
             title={currentUser.fullName}
-            className={`w-full text-left rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] hover:border-[var(--hairline-strong)] ${
-              collapsed ? "p-1.5 flex justify-center" : "p-2.5 flex items-center gap-2.5"
+            className={`w-full text-left rounded-md hover:bg-[var(--surface-2)] ${
+              collapsed ? "p-1.5 flex justify-center" : "px-2 py-1.5 flex items-center gap-2.5"
             } transition-colors`}
           >
-            <MemberAvatar member={currentUser} size={collapsed ? "sm" : "md"} />
+            <MemberAvatar member={currentUser} size="sm" />
             {!collapsed && (
-              <div className="min-w-0">
-                <div className="text-xs font-medium truncate">{currentUser.fullName}</div>
-                <div className="mt-1">
-                  <RoleBadge role={currentUser.role} />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-medium truncate text-[var(--ink)]">
+                  {currentUser.fullName}
+                </div>
+                <div className="text-[10px] text-[var(--ink-subtle)] truncate">
+                  {ROLE_META[currentUser.role].label}
                 </div>
               </div>
             )}
           </button>
 
           {!collapsed && (
-            <div className="text-[11px] text-[var(--ink-subtle)] flex items-center justify-between px-1">
-              <span>{isSupabaseConfigured ? "Supabase Realtime" : "Modo Local / Demo"}</span>
+            <div className="text-[10px] text-[var(--ink-subtle)] flex items-center justify-between px-2 pb-0.5">
+              <span>{isSupabaseConfigured ? "Online" : "Modo Demo"}</span>
               {isSupabaseConfigured ? (
                 <button
                   onClick={() => void signOut()}
                   title="Sair da conta"
-                  className="inline-flex items-center gap-1 text-sky-400 hover:text-amber-400 transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
                 >
                   <LogOut className="h-3 w-3" />
                   Sair
@@ -428,7 +429,7 @@ export function AppShell({
                 <button
                   onClick={resetDemo}
                   title="Resetar dados de demonstração"
-                  className="inline-flex items-center gap-1 text-sky-400 hover:text-amber-400 transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset
@@ -441,23 +442,23 @@ export function AppShell({
 
       {/* Main Content */}
       <div
-        className={`flex-1 flex flex-col min-w-0 pb-20 md:pb-8 transition-[padding] duration-200 ${
-          collapsed ? "md:pl-[68px]" : "md:pl-64"
+        className={`flex-1 flex flex-col min-w-0 pb-20 md:pb-10 transition-[padding] duration-200 ${
+          collapsed ? "md:pl-[58px]" : "md:pl-[232px]"
         }`}
       >
-        <header className="sticky top-0 z-20 h-14 border-b border-[var(--hairline)] bg-[var(--surface-1)]/90 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-12 border-b border-[var(--hairline)] bg-[var(--canvas)]/88 backdrop-blur-md px-4 md:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 md:hidden">
-            <div className="h-7 w-7 rounded-lg bg-[#0f172a] border border-amber-500/50 flex items-center justify-center text-amber-400">
-              <Zap className="h-3.5 w-3.5 fill-amber-400" />
+            <div className="h-6 w-6 rounded-md bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-500">
+              <Zap className="h-3.5 w-3.5 fill-amber-500" />
             </div>
-            <span className="text-sm font-semibold tracking-tight">Zeus Aero</span>
+            <span className="font-display text-sm font-bold tracking-tight">ZEUS</span>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs text-[var(--ink-subtle)]">
-            {/* Season Switcher: ZEUS 2026 | ZEUS 2027 */}
+          <div className="flex items-center gap-3 text-xs text-[var(--ink-subtle)]">
+            {/* Season Switcher: 2026 | 2027 */}
             <div
               data-tour="season-switcher"
-              className="inline-flex rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-2)] p-0.5 font-mono text-[11px]"
+              className="inline-flex rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 font-mono text-[11px]"
             >
               {([2026, 2027] as SeasonYear[]).map((yr) => {
                 const active = state.activeSeason === yr;
@@ -472,31 +473,31 @@ export function AppShell({
                         setActiveSeason(2026);
                       }
                     }}
-                    className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                    className={`rounded px-2 py-0.5 font-medium transition-colors ${
                       active
-                        ? "bg-blue-600 text-white"
+                        ? "bg-[var(--surface-1)] text-[var(--ink)] shadow-2xs"
                         : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    ZEUS {yr}
+                    {yr}
                   </button>
                 );
               })}
             </div>
 
-            <span className="hidden md:inline">/</span>
-            <span className="hidden md:inline text-[var(--ink)] font-medium">
+            <span className="hidden md:inline text-[var(--hairline-strong)]">/</span>
+            <span className="hidden md:inline font-display text-[13px] text-[var(--ink)] font-medium">
               {allNav.find((i) => i.id === activeTab)?.label ?? "Visão Geral"}
             </span>
           </div>
 
-          <div data-tour="header-actions" className="flex items-center gap-2">
+          <div data-tour="header-actions" className="flex items-center gap-1.5">
             {onOpenTour && (
               <button
                 type="button"
                 onClick={onOpenTour}
                 title="Abrir tutorial guiado da plataforma"
-                className="zeus-btn h-8 rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 text-xs font-medium text-sky-300 hover:bg-sky-500/20 inline-flex items-center gap-1.5"
+                className="h-7 rounded-md px-2 text-xs text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] inline-flex items-center gap-1.5 transition-colors"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span className="hidden lg:inline">Tutorial</span>
@@ -506,12 +507,12 @@ export function AppShell({
               type="button"
               onClick={onOpenPalette}
               title="Busca rápida (Ctrl+K)"
-              className="zeus-btn h-8 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 text-xs text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:border-blue-500/50 inline-flex items-center gap-1.5"
+              className="h-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:border-[var(--hairline-strong)] inline-flex items-center gap-1.5 transition-colors"
             >
-              <Command className="h-3.5 w-3.5 text-sky-400" />
+              <Command className="h-3 w-3" />
               <span className="hidden lg:inline">Buscar</span>
-              <kbd className="hidden sm:inline rounded border border-[var(--hairline-strong)] px-1 font-mono text-[10px]">
-                Ctrl+K
+              <kbd className="hidden sm:inline font-mono text-[10px] text-[var(--ink-subtle)]">
+                ⌘K
               </kbd>
             </button>
 
@@ -520,15 +521,15 @@ export function AppShell({
                 type="button"
                 onClick={toggleGhostMembers}
                 title="Ativa ou desativa membros fantasmas com os nomes reais da equipe para demonstração (não altera o banco de dados)"
-                className={`zeus-btn h-8 rounded-md border px-2.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`h-7 rounded-md border px-2 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                   ghostMembersEnabled
-                    ? "border-violet-500/60 bg-violet-500/15 text-violet-300"
-                    : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)] hover:text-[var(--ink)]"
+                    ? "border-violet-500/40 bg-violet-500/10 text-violet-400"
+                    : "border-[var(--hairline)] bg-transparent text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                 }`}
               >
                 <Ghost className="h-3.5 w-3.5" />
                 <span className="hidden md:inline">
-                  {ghostMembersEnabled ? "Fantasmas: ON" : "Fantasmas: OFF"}
+                  {ghostMembersEnabled ? "Fantasmas ON" : "Fantasmas"}
                 </span>
               </button>
             )}
@@ -536,21 +537,25 @@ export function AppShell({
             <button
               onClick={toggleMyLabPresence}
               title="Marcar se você está na sala do laboratório agora"
-              className={`zeus-btn h-8 rounded-md border px-2.5 text-xs font-medium inline-flex items-center gap-1.5 ${
+              className={`h-7 rounded-md border px-2 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 currentUser.inLabNow
-                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-                  : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)]"
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-400"
+                  : "border-[var(--hairline)] bg-transparent text-[var(--ink-subtle)] hover:text-[var(--ink)]"
               }`}
             >
-              <MapPin className="h-3.5 w-3.5" />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  currentUser.inLabNow ? "bg-emerald-400" : "bg-[var(--ink-subtle)]"
+                }`}
+              />
+              <MapPin className="h-3 w-3 hidden sm:inline" />
               <span className="hidden sm:inline">
-                {currentUser.inLabNow ? "Na sala" : "Fora da sala"}
+                {currentUser.inLabNow ? "Na sala" : "Fora"}
               </span>
             </button>
 
             {!isSupabaseConfigured && (
-              <label className="flex items-center gap-1.5 text-xs">
-                <span className="hidden lg:inline text-[var(--ink-subtle)]">Testar como:</span>
+              <label className="flex items-center gap-1 text-xs">
                 <select
                   aria-label="Selecionar usuário de demonstração"
                   value={currentUser.id}
@@ -561,7 +566,7 @@ export function AppShell({
                       onTabChange("dashboard");
                     }
                   }}
-                  className="h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2 text-xs text-[var(--ink)] focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="h-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink)] focus:outline-none"
                 >
                   {approvedMembers
                     .filter((m) => !m.isGhost)
@@ -577,14 +582,14 @@ export function AppShell({
             <button
               onClick={toggleTheme}
               aria-label="Alternar tema claro e escuro"
-              className="h-8 w-8 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink-muted)] hover:text-amber-400 transition-colors"
+              className="h-7 w-7 rounded-md flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors"
             >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 md:px-6 py-5 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 px-4 md:px-7 py-6 max-w-[1280px] w-full mx-auto">{children}</main>
       </div>
 
       {/* Mobile PWA Bottom Navigation */}

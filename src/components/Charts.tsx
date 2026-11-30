@@ -45,7 +45,6 @@ export function GaugeRing({ percentage }: { percentage: number }) {
           strokeDashoffset={offset}
           style={{
             transition: "stroke-dashoffset 600ms var(--ease-enter)",
-            filter: `drop-shadow(0 0 4px ${strokeColor}66)`,
           }}
         />
       </svg>
@@ -83,7 +82,6 @@ export function MiniSparkline({
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={{ filter: `drop-shadow(0 0 4px ${color}66)` }}
       />
     </svg>
   );

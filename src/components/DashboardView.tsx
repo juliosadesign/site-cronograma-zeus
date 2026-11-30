@@ -236,62 +236,60 @@ export function DashboardView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">
-              Central de Telemetria · Zeus {state.activeSeason}
-            </h1>
-            <span className="rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-[10px] font-mono text-blue-400">
-              {seasonSprints.length} sprints no recorte
-            </span>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+            <span>Zeus {state.activeSeason}</span>
+            <span>·</span>
+            <span className="tabular-nums">{seasonSprints.length} sprints</span>
           </div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Visão Geral</h1>
           <p className="text-xs text-[var(--ink-subtle)]">
             {activeSprint
-              ? `${activeSprint.name} (${activeSprint.startDate} → ${activeSprint.endDate})`
-              : `Nenhuma sprint no período selecionado em ${state.activeSeason}`}
+              ? `${activeSprint.name} · ${formatIsoToBr(activeSprint.startDate)} → ${formatIsoToBr(activeSprint.endDate)}`
+              : `Nenhuma sprint no período selecionado`}
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => onNavigate("flight")}
-            className="zeus-btn inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium hover:border-blue-500/60"
+            className="h-8 inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2.5 text-xs font-medium hover:border-[var(--hairline-strong)] transition-colors"
           >
             <Plane className="h-3.5 w-3.5 text-sky-400" />
-            Prontidão {flightReadiness.percentage}%
+            <span className="tabular-nums">Voo {flightReadiness.percentage}%</span>
             {unresolvedCriticalLessons > 0 && (
-              <span className="ml-0.5 inline-flex items-center gap-0.5 text-rose-400 font-mono">
+              <span className="ml-0.5 inline-flex items-center gap-0.5 text-rose-400 font-mono text-[11px] tabular-nums">
                 · <AlertTriangle className="h-3 w-3" /> {unresolvedCriticalLessons}
               </span>
             )}
           </button>
           <button
             onClick={() => onNavigate("calendar")}
-            className="zeus-btn inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium hover:border-amber-500/60"
+            className="h-8 inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2.5 text-xs font-medium hover:border-[var(--hairline-strong)] transition-colors"
           >
             <Calendar className="h-3.5 w-3.5 text-amber-500" /> Calendário
           </button>
           <button
             onClick={() => onNavigate("sprints")}
-            className="zeus-btn inline-flex items-center gap-1.5 rounded-md bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white"
+            className="h-8 inline-flex items-center gap-1.5 rounded-md bg-[var(--ink)] text-[var(--canvas)] hover:opacity-90 px-3 text-xs font-semibold transition-opacity"
           >
-            Abrir Sprints <ArrowRight className="h-3.5 w-3.5" />
+            Sprints <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Period Filter Bar */}
-      <div className="zeus-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-subtle)]">
-          <Filter className="h-3.5 w-3.5 text-blue-400" />
-          <span>Recorte temporal ({state.activeSeason}):</span>
-          <div className="flex flex-wrap items-center gap-1.5">
+      {/* Period Filter Rail */}
+      <div className="pb-3 border-b border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Filter className="h-3.5 w-3.5 text-[var(--ink-subtle)]" />
+          <div className="inline-flex flex-wrap items-center rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] p-0.5 gap-0.5">
             {(
               [
-                { id: "all", label: "Mostrar tudo" },
+                { id: "all", label: "Tudo" },
                 { id: "q1", label: "Jan–Mar" },
-                { id: "h1", label: "Até Junho" },
+                { id: "h1", label: "1º Sem" },
                 { id: "q3", label: "Jul–Set" },
                 { id: "q4", label: "Out–Dez" },
               ] as const
@@ -304,10 +302,10 @@ export function DashboardView({
                   setDateFromRaw("");
                   setDateToRaw("");
                 }}
-                className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   !customDateBounds && periodFilter === opt.id
-                    ? "border-blue-500/70 bg-blue-600/20 text-blue-300"
-                    : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--ink-subtle)] hover:text-[var(--ink)]"
+                    ? "bg-[var(--surface-2)] text-[var(--ink)]"
+                    : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                 }`}
               >
                 {opt.label}
@@ -321,21 +319,21 @@ export function DashboardView({
             type="text"
             value={dateFromRaw}
             onChange={(e) => setDateFromRaw(e.target.value)}
-            placeholder="De: 15/03/2026 ou março"
+            placeholder="De: 15/03/2026"
             aria-label="Filtrar painel por data inicial digitando"
-            className="h-7 w-40 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="h-7 w-32 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-[11px] focus:outline-none focus:border-[var(--hairline-strong)]"
           />
-          <span className="text-[11px] text-[var(--ink-subtle)]">até</span>
+          <span className="text-[11px] text-[var(--ink-subtle)]">→</span>
           <input
             type="text"
             value={dateToRaw}
             onChange={(e) => setDateToRaw(e.target.value)}
             placeholder="Até: 30/06/2026"
             aria-label="Filtrar painel por data final digitando"
-            className="h-7 w-32 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="h-7 w-32 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-[11px] focus:outline-none focus:border-[var(--hairline-strong)]"
           />
           {customDateBounds && (
-            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+            <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-400 tabular-nums">
               {formatIsoToBr(customDateBounds.startIso) || "Início"} →{" "}
               {formatIsoToBr(customDateBounds.endIso) || "Fim"}
             </span>
@@ -348,7 +346,7 @@ export function DashboardView({
                 setDateFromRaw("");
                 setDateToRaw("");
               }}
-              className="h-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-2 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              className="h-7 rounded-md px-2 text-[11px] text-[var(--ink-subtle)] hover:text-[var(--ink)]"
             >
               Limpar
             </button>
@@ -396,70 +394,74 @@ export function DashboardView({
         </div>
       )}
 
-      {/* Top 4 Executive KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Hero 4-Column Telemetry Instrument Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--hairline)] border border-[var(--hairline)] rounded-lg bg-[var(--surface-1)] overflow-hidden">
         <button
           onClick={() => onNavigate("calendar")}
-          className="zeus-card zeus-card-interactive text-left rounded-xl p-4 border-amber-500/40"
+          className="text-left p-4 hover:bg-[var(--surface-2)]/50 transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[var(--ink-subtle)]">
-            <span>Competição SAE Brasil</span>
-            <Trophy className="h-4 w-4 text-amber-500" />
+          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
+            <span>SAE Brasil SJC</span>
+            <Trophy className="h-3.5 w-3.5 text-amber-500" />
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold text-amber-400">
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="font-display text-3xl font-semibold tracking-tight text-amber-500 tabular-nums">
               {daysUntilComp === null
                 ? "—"
                 : daysUntilComp > 0
                 ? `${daysUntilComp}d`
                 : daysUntilComp === 0
-                ? "Hoje!"
-                : "Encerrada"}
+                ? "Hoje"
+                : "Fim"}
             </span>
             {scheduleHealth && (
               <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                className={`text-[10px] font-mono uppercase tracking-wider font-medium ${
                   scheduleHealth.status === "ahead"
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                    ? "text-emerald-400"
                     : scheduleHealth.status === "on_track"
-                    ? "border-sky-500/40 bg-sky-500/15 text-sky-400"
-                    : "border-rose-500/40 bg-rose-500/15 text-rose-400"
+                    ? "text-sky-400"
+                    : "text-rose-400"
                 }`}
               >
                 {scheduleHealth.label}
               </span>
             )}
           </div>
-          <div className="mt-1 text-[11px] text-[var(--ink-subtle)]">
-            SJC · {state.competitionDate}
+          <div className="mt-1.5 font-mono text-[11px] text-[var(--ink-subtle)] tabular-nums">
+            {state.competitionDate}
           </div>
         </button>
 
-        <div className="zeus-card rounded-xl p-4 flex items-center justify-between gap-3">
+        <div className="p-4 flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs text-[var(--ink-subtle)]">Relatório Técnico (8 áreas)</div>
-            <div className="mt-2 text-2xl font-semibold font-mono text-amber-400">
+            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
+              Relatório Técnico
+            </div>
+            <div className="mt-2.5 font-display text-3xl font-semibold tracking-tight tabular-nums">
               {teamPercentage}%
             </div>
-            <div className="mt-1 text-[11px] text-[var(--ink-subtle)]">
+            <div className="mt-1.5 text-[11px] text-[var(--ink-subtle)] tabular-nums">
               Meta hoje: {scheduleHealth ? `${scheduleHealth.targetPct}%` : "—"}
             </div>
           </div>
           <GaugeRing percentage={teamPercentage} />
         </div>
 
-        <div className="zeus-card rounded-xl p-4 flex items-center justify-between gap-2">
+        <div className="p-4 flex items-center justify-between gap-2">
           <div>
-            <div className="text-xs text-[var(--ink-subtle)]">Entregas da Sprint</div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold font-mono">
+            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
+              Entregas da Sprint
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">
                 {approvedInSprint}/{activeTasks.length}
               </span>
-              <span className="text-[11px] text-emerald-400 font-mono">
+              <span className="text-[11px] text-emerald-400 font-mono tabular-nums">
                 +{awaitingMeeting} val.
               </span>
             </div>
-            <div className="mt-1 text-[11px] text-[var(--ink-subtle)]">Oficializadas na reunião</div>
+            <div className="mt-1.5 text-[11px] text-[var(--ink-subtle)]">Oficializadas</div>
           </div>
           <MiniSparkline
             values={sprintApprovalSeries.length >= 2 ? sprintApprovalSeries : [0, approvedInSprint]}
@@ -467,16 +469,20 @@ export function DashboardView({
           />
         </div>
 
-        <div className="zeus-card rounded-xl p-4 flex items-center justify-between gap-2">
+        <div className="p-4 flex items-center justify-between gap-2">
           <div>
-            <div className="text-xs text-[var(--ink-subtle)]">Presença Quinzenal</div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold font-mono">{avgAttendanceRate}%</span>
-              <span className="text-[11px] text-sky-400 font-mono">
+            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
+              Presença Média
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">
+                {avgAttendanceRate}%
+              </span>
+              <span className="text-[11px] text-sky-400 font-mono tabular-nums">
                 {seasonMeetings.length} reun.
               </span>
             </div>
-            <div className="mt-1 text-[11px] text-[var(--ink-subtle)]">Frequência média</div>
+            <div className="mt-1.5 text-[11px] text-[var(--ink-subtle)]">Quinzenal</div>
           </div>
           <MiniSparkline
             values={attendanceSeries.length >= 2 ? attendanceSeries : [0, avgAttendanceRate]}

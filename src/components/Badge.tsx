@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Crown, Shield, Sparkles, User, UserCheck } from "lucide-react";
+import { Code2, Crown, Shield, User, UserCheck } from "lucide-react";
 import {
   AREA_ROLE_META,
   getAreaMeta,
@@ -56,9 +56,9 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
   return (
     <span
       title={meta.eisenhower}
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium ${meta.badgeClass}`}
+      className={`inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-tight ${meta.badgeClass}`}
     >
-      <Sparkles className="h-2.5 w-2.5" />
+      <span className="h-1.5 w-1.5 rounded-[1px] bg-current opacity-85" />
       {meta.label}
     </span>
   );

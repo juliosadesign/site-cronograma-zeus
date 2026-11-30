@@ -111,41 +111,45 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (!sessionUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--canvas)] text-[var(--ink)]">
-        <div className="zeus-card zeus-tab-enter w-full max-w-md rounded-2xl p-6 space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#0f172a] border border-amber-500/50 flex items-center justify-center text-amber-400">
-              <Zap className="h-5 w-5 fill-amber-400" />
+      <div className="min-h-screen flex items-center justify-center p-5 bg-[var(--canvas)] text-[var(--ink)] zeus-hud-grid">
+        <div className="zeus-card zeus-tab-enter w-full max-w-[400px] rounded-xl p-7 space-y-6 shadow-sm">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] uppercase text-amber-500">
+                <Zap className="h-3 w-3 fill-amber-500" />
+                UEMA · SAE Brasil
+              </span>
+              <span className="font-mono text-[10px] text-[var(--ink-subtle)]">2026</span>
             </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight">Zeus AeroDesign</h1>
-              <p className="text-xs text-[var(--ink-subtle)]">
-                UEMA · Plataforma de Sprints & SAE Brasil
-              </p>
-            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Zeus AeroDesign</h1>
+            <p className="text-xs text-[var(--ink-subtle)]">
+              Painel operacional de engenharia e entregas.
+            </p>
           </div>
 
           <button
             type="button"
             disabled={busy}
             onClick={handleGoogleLogin}
-            className="zeus-btn w-full h-10 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-2)] hover:border-blue-500/60 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-9 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] hover:bg-[var(--surface-1)] text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
             Continuar com Google
           </button>
 
-          <div className="flex items-center gap-2 text-[11px] text-[var(--ink-subtle)]">
+          <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-[var(--ink-subtle)] font-mono">
             <span className="h-px flex-1 bg-[var(--hairline)]" />
-            ou use e-mail e senha
+            e-mail
             <span className="h-px flex-1 bg-[var(--hairline)]" />
           </div>
 
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--surface-2)] p-1 text-xs">
+          <div className="grid grid-cols-2 gap-1 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode("login")}
-              className={`py-1.5 rounded-md font-medium ${
-                mode === "login" ? "bg-[var(--surface-1)] text-[var(--ink)]" : "text-[var(--ink-subtle)]"
+              className={`py-1.5 rounded font-medium transition-colors ${
+                mode === "login"
+                  ? "bg-[var(--surface-1)] text-[var(--ink)]"
+                  : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
               }`}
             >
               Entrar
@@ -153,8 +157,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMode("signup")}
-              className={`py-1.5 rounded-md font-medium ${
-                mode === "signup" ? "bg-[var(--surface-1)] text-[var(--ink)]" : "text-[var(--ink-subtle)]"
+              className={`py-1.5 rounded font-medium transition-colors ${
+                mode === "signup"
+                  ? "bg-[var(--surface-1)] text-[var(--ink)]"
+                  : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
               }`}
             >
               Criar Conta
@@ -168,7 +174,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
                 placeholder="Nome completo"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
+                className="w-full h-9 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
               />
             )}
             <input
@@ -176,24 +182,24 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               placeholder="Seu e-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
+              className="w-full h-9 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
             />
             <input
               type="password"
               placeholder="Senha (mín. 6 caracteres)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
+              className="w-full h-9 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 text-xs"
             />
             {(localMsg || authError) && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+              <div className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
                 {localMsg || authError}
               </div>
             )}
             <button
               type="submit"
               disabled={busy}
-              className="zeus-btn w-full h-9 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white disabled:opacity-50"
+              className="w-full h-9 rounded-md bg-[var(--ink)] text-[var(--canvas)] hover:opacity-90 text-xs font-semibold transition-opacity disabled:opacity-50"
             >
               {mode === "login" ? "Entrar na plataforma" : "Cadastrar"}
             </button>
