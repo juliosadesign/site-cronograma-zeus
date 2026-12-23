@@ -139,7 +139,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
                 {christmasActive ? "2026 · Feliz Natal" : "2026"}
               </span>
             </div>
-            <div className={christmasActive ? "pt-3" : undefined}>
+            <div className={christmasActive ? "pt-2" : undefined}>
               <ZeusLogo size="lg" priority className="h-12 w-auto" />
             </div>
             <p className="text-xs text-[var(--ink-muted)]">

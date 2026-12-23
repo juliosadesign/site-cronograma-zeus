@@ -9,54 +9,69 @@ const noopSubscribe = () => () => {};
 function SantaHatSvg({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 64 52"
+      viewBox="0 0 120 90"
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      {/* Back fold shadow */}
+      {/* Main bright red cone */}
       <path
-        d="M12 34C14 17 26 7 40 10C48 11.7 52 19 54 27L47 29C44 21 38 17 32 18C24 19.2 19 26 18 34H12Z"
+        d="M17 61C27 42 42 15 56 10C66 7 76 20 84 35C89 44 93 51 96 55L82 61C77 52 72 44 68 38C72 47 75 56 76 64L17 61Z"
+        fill="#ef1818"
+        stroke="#0b0d12"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Darker red inner fold shadow */}
+      <path
+        d="M68 38C75 43 85 49 95 55L83 60C79 53 74 46 68 38Z"
         fill="#b91c1c"
       />
-      {/* Main red body */}
+      {/* Subtle comic fold crease */}
       <path
-        d="M11 35C12.5 16 25 6 39 9.5C47 11.5 52 18 54 26L46 28C43.5 21 38 17 32 19C26 21 24 27 25 35H11Z"
-        fill="#dc2626"
-        stroke="#991b1b"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      {/* Soft highlight */}
-      <path
-        d="M18 27C20 18 27 12.5 34.5 12.5"
-        stroke="#fca5a5"
-        strokeWidth="2.2"
+        d="M63 34C69 40 73 48 76 58"
+        stroke="#0b0d12"
+        strokeWidth="2.4"
         strokeLinecap="round"
-        strokeOpacity="0.45"
+        fill="none"
       />
-      {/* Fluffy white brim */}
-      <rect
-        x="7"
-        y="31"
-        width="38"
-        height="11"
-        rx="5.5"
-        fill="#f8fafc"
-        stroke="#cbd5e1"
-        strokeWidth="1.2"
+      {/* Crisp highlight curve on left slope */}
+      <path
+        d="M32 48C40 33 49 20 56 17"
+        stroke="#ff7b7b"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeOpacity="0.6"
+        fill="none"
       />
-      <circle cx="13" cy="36.5" r="4" fill="#f8fafc" />
-      <circle cx="26" cy="37" r="4.3" fill="#f8fafc" />
-      <circle cx="38" cy="36.5" r="4" fill="#f8fafc" />
-      {/* Pompom */}
-      <circle
-        cx="53"
-        cy="28"
-        r="6"
-        fill="#f8fafc"
-        stroke="#cbd5e1"
-        strokeWidth="1.2"
+      {/* Tousled fluffy white pompom */}
+      <path
+        d="M90 54C91 49 96 47 100 49C102 45 108 46 109 50C114 51 115 56 112 60C115 64 112 69 107 69C106 74 100 75 96 72C91 74 87 70 88 65C85 62 86 56 90 54Z"
+        fill="#ffffff"
+        stroke="#0b0d12"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Subtle pompom underside shading */}
+      <path
+        d="M92 68C97 72 106 71 110 64C109 69 104 72 99 71C95 72 92 70 92 68Z"
+        fill="#e2e8f0"
+      />
+      {/* Curved fluffy white brim with jagged fur top */}
+      <path
+        d="M14 64C14 59 19 56 26 57L31 53L36 58L44 54L49 59L57 56L62 61L71 59L77 63C82 64 85 68 84 73C83 77 79 79 74 78C56 72 34 70 19 74C15 75 13 70 14 64Z"
+        fill="#ffffff"
+        stroke="#0b0d12"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Subtle brim bottom shading */}
+      <path
+        d="M16 70C31 66 55 68 79 75C81 75.5 82.5 74.5 83 73C82.5 76.5 79 78.5 74 77.5C56 72 34 70 19 73.5C16.8 74 15.6 72 16 70Z"
+        fill="#e2e8f0"
       />
     </svg>
   );
@@ -81,10 +96,10 @@ export function ZeusLogo({
 
   const hatClasses =
     size === "lg"
-      ? "-top-[32%] left-[48%] -translate-x-1/2 h-[66%] rotate-[6deg]"
+      ? "-top-[22%] left-[53.5%] -translate-x-1/2 h-[44%] rotate-[2deg]"
       : size === "sm"
-      ? "-top-[36%] left-[48%] -translate-x-1/2 h-[72%] rotate-[6deg]"
-      : "-top-[34%] left-[48%] -translate-x-1/2 h-[68%] rotate-[6deg]";
+      ? "-top-[24%] left-[53.5%] -translate-x-1/2 h-[48%] rotate-[2deg]"
+      : "-top-[23%] left-[53.5%] -translate-x-1/2 h-[46%] rotate-[2deg]";
 
   return (
     <span className="relative inline-flex items-center overflow-visible shrink-0 leading-none">
