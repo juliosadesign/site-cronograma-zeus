@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ExternalLink, GitCommitHorizontal, Lock, Plus, Trash2 } from "lucide-react";
-import { canManageArea, isTopLeadership } from "@/lib/domain";
+import { canManageArea, isTopLeadership, toSafeExternalUrl } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { AircraftConcept, AircraftRevisionStatus } from "@/lib/types";
 import { ExpandableDetails } from "./ExpandableDetails";
@@ -306,11 +306,11 @@ export function DesignFreezeView() {
                       {rev.notes && (
                         <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{rev.notes}</p>
                       )}
-                      {rev.externalUrl && (
+                      {toSafeExternalUrl(rev.externalUrl) && (
                         <a
-                          href={rev.externalUrl}
+                          href={toSafeExternalUrl(rev.externalUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
                         >
                           Abrir CAD / Documentação congelada <ExternalLink className="h-3.5 w-3.5" />

@@ -10,7 +10,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { canAccessFinance, canApproveAccounts, ZEUS_AREAS } from "@/lib/domain";
+import { canAccessFinance, canApproveAccounts } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { NavTab } from "./AppShell";
 
@@ -35,11 +35,18 @@ export function CommandPalette({
   onNavigate: (tab: NavTab) => void;
   onOpenProfile: (memberId: string) => void;
 }) {
-  const { state, currentUser } = useZeus();
+  const { state, currentUser, isDemoMode, areas, getAreaMeta } = useZeus();
   const [query, setQuery] = useState("");
 
+  const handleClose = () => {
+    setQuery("");
+    onClose();
+  };
+
   useEffect(() => {
-    if (!open) setQuery("");
+    if (open) return;
+    const timer = window.setTimeout(() => setQuery(""), 0);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   const items = useMemo<PaletteItem[]>(() => {
@@ -47,22 +54,22 @@ export function CommandPalette({
     const navTabs: Array<{ id: NavTab; label: string; subtitle: string }> = [
       { id: "dashboard", label: "Visão Geral", subtitle: "Telemetria, previsão e mapa de cores" },
       { id: "sprints", label: "Sprints & Entregas", subtitle: "Tarefas, comentários e bloqueios" },
-      { id: "areas", label: "Áreas Técnicas", subtitle: "Relatórios SAE das 8 áreas técnicas" },
+      { id: "areas", label: isDemoMode ? "Divisões Técnicas" : "Áreas Técnicas", subtitle: "Relatórios das 8 divisões técnicas" },
       { id: "graph", label: "Grafo Obsidian", subtitle: "Conexões e dependências entre áreas" },
       { id: "revisoes", label: "Revisões (Design Freeze)", subtitle: "Snapshots técnicos Rev 1.0/2.0" },
-      { id: "archive", label: "Acervo & Relatórios", subtitle: "Documentos históricos Teams/Drive" },
+      { id: "archive", label: "Acervo & Relatórios", subtitle: "Documentos históricos e links" },
       { id: "flight", label: "Voo & Lições SAE", subtitle: "Checklist pré-voo e falhas passadas" },
-      { id: "calendar", label: "Calendário SAE", subtitle: "Marcos e contagem regressiva" },
+      { id: "calendar", label: "Calendário", subtitle: "Marcos e contagem regressiva" },
       { id: "ranking", label: "Equipe & Perfis", subtitle: "Membros, áreas, entregas e presença" },
       { id: "meetings", label: "Reuniões & Modo Quinzenal", subtitle: "Chamada, aprovações e ata" },
-      { id: "marketing", label: "Corporativo · Marketing", subtitle: "Campanhas, mídia e patrocinadores" },
-      { id: "gestao", label: "Corporativo · Gestão", subtitle: "OKRs e alocação da equipe" },
+      { id: "marketing", label: `Corporativo · ${getAreaMeta("marketing").name}`, subtitle: "Campanhas, mídia e parcerias" },
+      { id: "gestao", label: `Corporativo · ${getAreaMeta("gestao").name}`, subtitle: "OKRs e alocação da equipe" },
     ];
 
     if (canAccessFinance(currentUser)) {
       navTabs.push({
         id: "financeiro",
-        label: "Corporativo · Financeiro",
+        label: `Corporativo · ${getAreaMeta("financeiro").name}`,
         subtitle: "Caixa, lançamentos e orçamento por área",
       });
     }
@@ -88,7 +95,7 @@ export function CommandPalette({
       });
     }
 
-    for (const area of ZEUS_AREAS) {
+    for (const area of areas) {
       const targetTab: NavTab =
         area.category === "corporate" ? (area.id as NavTab) : "areas";
       list.push({
@@ -149,7 +156,10 @@ export function CommandPalette({
 
     return list;
   }, [
+    areas,
     currentUser,
+    getAreaMeta,
+    isDemoMode,
     onClose,
     onNavigate,
     onOpenProfile,
@@ -176,7 +186,7 @@ export function CommandPalette({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center pt-16 p-4"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="zeus-card zeus-tab-enter w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl border border-[var(--hairline-strong)]"
@@ -194,7 +204,7 @@ export function CommandPalette({
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded border border-[var(--hairline)] p-1 text-[var(--ink-subtle)] hover:text-[var(--ink)]"
           >
             <X className="h-3.5 w-3.5" />

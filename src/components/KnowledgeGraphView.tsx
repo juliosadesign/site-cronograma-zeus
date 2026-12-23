@@ -5,9 +5,8 @@ import { ArrowRight, ExternalLink, Network, RotateCcw, Search, ZoomIn, ZoomOut }
 import {
   computeAreaGraphEdges,
   computeReportPercentage,
-  getAreaCode,
-  getAreaMeta,
   getReportOverride,
+  toSafeExternalUrl,
   ZEUS_AREAS,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
@@ -42,7 +41,8 @@ const DEFAULT_HUBS: Record<string, { x: number; y: number }> = (() => {
 })();
 
 export function KnowledgeGraphView() {
-  const { state } = useZeus();
+  const { state, areas, getAreaMeta } = useZeus();
+  const getAreaCode = (areaId: string) => getAreaMeta(areaId).shortCode;
   const [hubPositions, setHubPositions] = useState(DEFAULT_HUBS);
   const [selectedId, setSelectedId] = useState<string>("integracao");
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function KnowledgeGraphView() {
     }
 
     const result: SatelliteNode[] = [];
-    for (const area of ZEUS_AREAS) {
+    for (const area of areas) {
       const hub = hubPositions[area.id];
       const items = grouped[area.id] ?? [];
       const cx = 380;
@@ -171,17 +171,17 @@ export function KnowledgeGraphView() {
       });
     }
     return result;
-  }, [scopedTasks, scopedArchive, scopedLessons, hubPositions]);
+  }, [areas, scopedTasks, scopedArchive, scopedLessons, hubPositions]);
 
   const degreeMap = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const a of ZEUS_AREAS) counts[a.id] = 0;
+    for (const a of areas) counts[a.id] = 0;
     for (const e of edges) {
       counts[e.from] = (counts[e.from] ?? 0) + e.weight;
       counts[e.to] = (counts[e.to] ?? 0) + e.weight;
     }
     return counts;
-  }, [edges]);
+  }, [areas, edges]);
 
   const selectedSat = satellites.find((s) => s.id === selectedId) ?? null;
   const activeAreaId = selectedSat ? selectedSat.areaId : selectedId;
@@ -448,7 +448,7 @@ export function KnowledgeGraphView() {
             })}
 
             {/* 11 Area Hub Nodes colored by each area's colorHex */}
-            {ZEUS_AREAS.map((area) => {
+            {areas.map((area) => {
               const pos = hubPositions[area.id];
               const override = getReportOverride(
                 state.reportOverrides,
@@ -550,11 +550,11 @@ export function KnowledgeGraphView() {
                   Conecta com: {selectedSat.impactedAreaIds.map(getAreaCode).join(", ")}
                 </div>
               )}
-              {selectedSat.url && (
+              {toSafeExternalUrl(selectedSat.url) && (
                 <a
-                  href={selectedSat.url}
+                  href={toSafeExternalUrl(selectedSat.url)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] text-amber-400 hover:underline"
                 >
                   Abrir arquivo no Drive/Teams <ExternalLink className="h-3 w-3" />

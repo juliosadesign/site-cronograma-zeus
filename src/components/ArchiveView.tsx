@@ -13,7 +13,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { canManageArea, ZEUS_AREAS } from "@/lib/domain";
+import { canManageArea, toSafeExternalUrl } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { ArchiveDocType, ArchiveDocument } from "@/lib/types";
 import { AreaChip } from "./Badge";
@@ -31,6 +31,7 @@ export function ArchiveView() {
   const {
     state,
     currentUser,
+    areas,
     addArchiveDocument,
     updateArchiveDocument,
     deleteArchiveDocument,
@@ -56,7 +57,7 @@ export function ArchiveView() {
   const [editType, setEditType] = useState<ArchiveDocType>("relatorio");
   const [editYear, setEditYear] = useState<number>(2026);
 
-  const manageableAreas = ZEUS_AREAS.filter((a) => canManageArea(currentUser, a.id));
+  const manageableAreas = areas.filter((a) => canManageArea(currentUser, a.id));
   const years = Array.from(
     new Set([2027, 2026, 2025, 2024, ...state.archiveDocuments.map((d) => d.seasonYear)])
   ).sort((a, b) => b - a);
@@ -159,7 +160,7 @@ export function ArchiveView() {
           className="h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 text-xs"
         >
           <option value="all">Todas as áreas</option>
-          {ZEUS_AREAS.map((a) => (
+          {areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.shortCode} · {a.name}
             </option>
@@ -241,7 +242,7 @@ export function ArchiveView() {
               Áreas conectadas (aparece ligado no Grafo Obsidian):
             </div>
             <div className="flex flex-wrap gap-1">
-              {ZEUS_AREAS.filter((a) => a.id !== areaId).map((a) => {
+              {areas.filter((a) => a.id !== areaId).map((a) => {
                 const selected = impactedAreaIds.includes(a.id);
                 return (
                   <button
@@ -435,14 +436,16 @@ export function ArchiveView() {
                     )}
 
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[var(--hairline)]">
-                      <a
-                        href={doc.externalUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:underline"
-                      >
-                        Abrir documento <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      {toSafeExternalUrl(doc.externalUrl) && (
+                        <a
+                          href={toSafeExternalUrl(doc.externalUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:underline"
+                        >
+                          Abrir documento <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
                     </div>
                   </>
                 )}

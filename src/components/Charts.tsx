@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import {
   computeForecastTarget,
   evaluateScheduleHealth,
-  getAreaMeta,
   projectTeamProgressAt,
 } from "@/lib/domain";
+import { useZeus } from "@/lib/store";
 
 export function GaugeRing({ percentage }: { percentage: number }) {
   const clamped = Math.max(0, Math.min(100, percentage));
@@ -294,6 +294,7 @@ export function AreaHealthHeatmap({
   rows: Array<{ areaId: string; reportPct: number; sprintPct: number; linksCount: number }>;
   onSelectArea?: (areaId: string) => void;
 }) {
+  const { getAreaMeta } = useZeus();
   const barColor = (val: number) => {
     if (val >= 80) return "bg-emerald-500";
     if (val >= 50) return "bg-amber-500";
@@ -492,6 +493,7 @@ export function ReportsBarChart({
 }: {
   items: Array<{ areaId: string; percentage: number }>;
 }) {
+  const { getAreaMeta } = useZeus();
   const sorted = [...items].sort((a, b) => b.percentage - a.percentage).slice(0, 6);
 
   return (

@@ -23,9 +23,8 @@ import {
   canManageMarketing,
   computeFinanceSummary,
   getAreaCardStyle,
-  getAreaMeta,
   getMemberAreaRole,
-  ZEUS_AREAS,
+  toSafeExternalUrl,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { FinancialKind, FinancialStatus, MarketingKind, MarketingStatus } from "@/lib/types";
@@ -62,7 +61,7 @@ export function CorporateView({
   section: "financeiro" | "marketing" | "gestao";
   onOpenProfile: (memberId: string) => void;
 }) {
-  const { state } = useZeus();
+  const { state, getAreaMeta } = useZeus();
   const [corpTab, setCorpTab] = useState<"module" | "director_requests">("module");
   const areaMeta = getAreaMeta(section);
   const pendingRequests = state.areaFeatureRequests.filter(
@@ -140,6 +139,7 @@ function FinanceiroModule() {
   const {
     state,
     currentUser,
+    areas,
     addFinancialTransaction,
     toggleFinancialStatus,
     deleteFinancialTransaction,
@@ -303,7 +303,7 @@ function FinanceiroModule() {
             className="h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 text-xs"
           >
             <option value="all">Todas as áreas</option>
-            {ZEUS_AREAS.map((a) => (
+            {areas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.shortCode} · {a.name}
               </option>
@@ -379,7 +379,7 @@ function FinanceiroModule() {
               className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs"
             >
               <option value="">Geral da Equipe</option>
-              {ZEUS_AREAS.map((a) => (
+              {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   Centro de Custo: {a.name}
                 </option>
@@ -446,11 +446,11 @@ function FinanceiroModule() {
                       {tx.areaId && <AreaChip areaId={tx.areaId} subtle />}
                     </div>
                     <div className="text-xs font-medium">{tx.description}</div>
-                    {tx.receiptUrl && (
+                    {toSafeExternalUrl(tx.receiptUrl) && (
                       <a
-                        href={tx.receiptUrl}
+                        href={toSafeExternalUrl(tx.receiptUrl)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
                       >
                         Comprovante <ExternalLink className="h-3 w-3" />
@@ -507,7 +507,7 @@ function FinanceiroModule() {
               onChange={(e) => setBudgetAreaId(e.target.value)}
               className="w-full h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2 text-xs"
             >
-              {ZEUS_AREAS.map((a) => (
+              {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.shortCode} · {a.name}
                 </option>
@@ -538,7 +538,7 @@ function FinanceiroModule() {
           </form>
 
           <div className="space-y-2.5">
-            {ZEUS_AREAS.map((area) => {
+            {areas.map((area) => {
               const budget = state.areaBudgets.find(
                 (b) => b.areaId === area.id && b.seasonYear === state.activeSeason
               );
@@ -586,6 +586,8 @@ function MarketingModule() {
   const {
     state,
     currentUser,
+    isDemoMode,
+    areas,
     addMarketingCampaign,
     updateMarketingCampaignStatus,
     deleteMarketingCampaign,
@@ -595,7 +597,7 @@ function MarketingModule() {
   const [showForm, setShowForm] = useState(false);
   const [kind, setKind] = useState<MarketingKind>("post");
   const [title, setTitle] = useState("");
-  const [partner, setPartner] = useState("@equipezeusma");
+  const [partner, setPartner] = useState(isDemoMode ? "@aerolab.demo" : "@equipezeusma");
   const [dueDate, setDueDate] = useState(`${state.activeSeason}-06-30`);
   const [externalUrl, setExternalUrl] = useState("");
   const [notes, setNotes] = useState("");
@@ -699,7 +701,7 @@ function MarketingModule() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="text"
-              placeholder="Canal ou parceiro (ex.: @equipezeusma)"
+              placeholder={isDemoMode ? "Canal ou parceiro (ex.: @aerolab.demo)" : "Canal ou parceiro (ex.: @equipezeusma)"}
               value={partner}
               onChange={(e) => setPartner(e.target.value)}
               className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs"
@@ -720,7 +722,7 @@ function MarketingModule() {
             className="w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs"
           />
           <div className="flex flex-wrap gap-1">
-            {ZEUS_AREAS.filter((a) => a.id !== "marketing").map((a) => {
+            {areas.filter((a) => a.id !== "marketing").map((a) => {
               const active = impacted.includes(a.id);
               return (
                 <button
@@ -811,11 +813,11 @@ function MarketingModule() {
                           <AreaChip key={id} areaId={id} subtle />
                         ))}
                       </div>
-                      {c.externalUrl && (
+                      {toSafeExternalUrl(c.externalUrl) && (
                         <a
-                          href={c.externalUrl}
+                          href={toSafeExternalUrl(c.externalUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
                         >
                           Material <ExternalLink className="h-3 w-3" />
@@ -834,7 +836,7 @@ function MarketingModule() {
 }
 
 function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => void }) {
-  const { state, currentUser, addTeamOKR, updateTeamOKRProgress, deleteTeamOKR } = useZeus();
+  const { state, currentUser, areas, addTeamOKR, updateTeamOKRProgress, deleteTeamOKR } = useZeus();
   const canEdit = canManageGestao(currentUser);
 
   const [showForm, setShowForm] = useState(false);
@@ -937,7 +939,7 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
                 onChange={(e) => setAreaId(e.target.value)}
                 className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2 py-1.5 text-xs"
               >
-                {ZEUS_AREAS.map((a) => (
+                {areas.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.shortCode} · {a.name}
                   </option>
@@ -1049,7 +1051,7 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {ZEUS_AREAS.map((area) => {
+          {areas.map((area) => {
             const members = approvedMembers.filter(
               (m) => m.areaIds.includes(area.id) || m.areaMemberships?.some((am) => am.areaId === area.id)
             );

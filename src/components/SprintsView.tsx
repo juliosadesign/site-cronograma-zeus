@@ -29,12 +29,11 @@ import {
   canUpdateTaskStatus,
   doesDateRangeOverlap,
   formatIsoToBr,
-  getAreaMeta,
   isTopLeadership,
   parseFlexibleDateInput,
   PRIORITY_META,
   TASK_STATUS_META,
-  ZEUS_AREAS,
+  toSafeExternalUrl,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { Priority, SprintTask, TaskStatus } from "@/lib/types";
@@ -72,6 +71,9 @@ export function SprintsView({
   const {
     state,
     currentUser,
+    isDemoMode,
+    areas,
+    getAreaMeta,
     updateTaskStatus,
     toggleDirectorValidation,
     toggleMeetingApproval,
@@ -185,8 +187,8 @@ export function SprintsView({
 
   const canManageSprints = canApproveInMeeting(currentUser);
   const manageableAreas = useMemo(
-    () => ZEUS_AREAS.filter((a) => canManageArea(currentUser, a.id)),
-    [currentUser]
+    () => areas.filter((a) => canManageArea(currentUser, a.id)),
+    [areas, currentUser]
   );
   const canCreateAnyTask = manageableAreas.length > 0;
 
@@ -320,13 +322,13 @@ export function SprintsView({
       return true;
     });
 
-    return ZEUS_AREAS.map((area) => {
+    return areas.map((area) => {
       const items = scoped.filter((t) => t.areaId === area.id);
       const done = items.filter((t) => t.status === "green").length;
       const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
       return { area, total: items.length, done, pct };
     }).filter((entry) => entry.total > 0);
-  }, [state.tasks, sprintById, effectiveSprintId, dateFilterBounds, searchQuery, memberById]);
+  }, [areas, state.tasks, sprintById, effectiveSprintId, dateFilterBounds, searchQuery, memberById]);
 
   const hasActiveFilters =
     effectiveSprintId !== "all" ||
@@ -598,13 +600,13 @@ export function SprintsView({
               }}
               className="h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 text-xs"
             >
-              <option value="all">Todas as áreas ({ZEUS_AREAS.length})</option>
+              <option value="all">Todas as áreas ({areas.length})</option>
               {currentUser.areaIds.length > 1 && (
                 <option value="__mine__">
                   Minhas áreas ({currentUser.areaIds.length})
                 </option>
               )}
-              {ZEUS_AREAS.map((a) => (
+              {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.shortCode} · {a.name}
                 </option>
@@ -1131,11 +1133,11 @@ export function SprintsView({
                                         ))}
                                       </div>
                                     )}
-                                    {task.externalUrl && (
+                                    {toSafeExternalUrl(task.externalUrl) && (
                                       <a
-                                        href={task.externalUrl}
+                                        href={toSafeExternalUrl(task.externalUrl)}
                                         target="_blank"
-                                        rel="noreferrer"
+                                        rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1 text-sky-400 hover:underline"
                                       >
                                         Anexo <ExternalLink className="h-3 w-3" />
@@ -1408,11 +1410,11 @@ export function SprintsView({
                               </span>
                             )}
                           </div>
-                          {task.externalUrl && (
+                          {toSafeExternalUrl(task.externalUrl) && (
                             <a
-                              href={task.externalUrl}
+                              href={toSafeExternalUrl(task.externalUrl)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-sky-400 hover:underline font-medium"
                             >
                               Abrir anexo <ExternalLink className="h-3 w-3" />
@@ -1758,7 +1760,7 @@ export function SprintsView({
                         {m.fullName}
                       </option>
                     ))}
-                    {ghostMembers.length > 0 && (
+                    {!isDemoMode && ghostMembers.length > 0 && (
                       <optgroup label="Membros Fantasmas (apresentação local)">
                         {ghostMembers.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -1815,7 +1817,7 @@ export function SprintsView({
                   Áreas impactadas / dependentes (opcional):
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {ZEUS_AREAS.filter((a) => a.id !== taskAreaId).map((a) => {
+                  {areas.filter((a) => a.id !== taskAreaId).map((a) => {
                     const selected = taskImpactedAreas.includes(a.id);
                     return (
                       <button
@@ -1844,7 +1846,7 @@ export function SprintsView({
                     className="w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs"
                   >
                     <option value="">Sem bloqueio externo</option>
-                    {ZEUS_AREAS.filter((a) => a.id !== taskAreaId).map((a) => (
+                    {areas.filter((a) => a.id !== taskAreaId).map((a) => (
                       <option key={a.id} value={a.id}>
                         Aguardando: {a.shortCode} · {a.name}
                       </option>

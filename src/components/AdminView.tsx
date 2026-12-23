@@ -5,12 +5,9 @@ import { Bell, Check, Edit3, Ghost, Link2, Plus, Save, Send, Trash2, Unlink, Use
 import {
   AREA_ROLE_META,
   canApproveAccounts,
-  getAreaMeta,
   ROLE_META,
-  ZEUS_AREAS,
 } from "@/lib/domain";
 import { GHOST_TEAM_ROSTER, getUnallocatedGhosts } from "@/lib/ghost-members";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import { useZeus } from "@/lib/store";
 import type { AreaMembership, AreaRole, Member, Role } from "@/lib/types";
 import { AreaRoleBadge, RoleBadge } from "./Badge";
@@ -22,6 +19,7 @@ function MembershipEditor({
   memberships: AreaMembership[];
   onChange: (next: AreaMembership[]) => void;
 }) {
+  const { areas, getAreaMeta } = useZeus();
   const [areaId, setAreaId] = useState("aerodinamica");
   const [role, setRole] = useState<AreaRole>("efetivado");
 
@@ -42,7 +40,7 @@ function MembershipEditor({
           onChange={(e) => setAreaId(e.target.value)}
           className="sm:col-span-5 h-8 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2 text-xs"
         >
-          {ZEUS_AREAS.map((a) => (
+          {areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.shortCode} · {a.name}
             </option>
@@ -129,12 +127,14 @@ function getInitialMemberships(member: Member): AreaMembership[] {
 }
 
 function PendingReviewCard({ member }: { member: Member }) {
-  const { state, reviewMemberAccount, allocateGhostToMember } = useZeus();
+  const { state, isDemoMode, reviewMemberAccount, allocateGhostToMember } = useZeus();
   const [role, setRole] = useState<Role>(member.requestedRole);
   const [memberships, setMemberships] = useState<AreaMembership[]>(() =>
     getInitialMemberships(member)
   );
-  const availableGhosts = getUnallocatedGhosts(state.members, state.ghostAllocations);
+  const availableGhosts = isDemoMode
+    ? []
+    : getUnallocatedGhosts(state.members, state.ghostAllocations);
   const [selectedGhostId, setSelectedGhostId] = useState<string>("");
 
   return (
@@ -236,17 +236,21 @@ function PendingReviewCard({ member }: { member: Member }) {
 }
 
 function ApprovedMemberRow({ member }: { member: Member }) {
-  const { state, reviewMemberAccount, allocateGhostToMember, unallocateGhost } = useZeus();
+  const { state, isDemoMode, getAreaMeta, reviewMemberAccount, allocateGhostToMember, unallocateGhost } = useZeus();
   const [editing, setEditing] = useState(false);
   const [role, setRole] = useState<Role>(member.role);
   const [memberships, setMemberships] = useState<AreaMembership[]>(() =>
     getInitialMemberships(member)
   );
   const [ghostPick, setGhostPick] = useState("");
-  const allocatedEntries = Object.entries(state.ghostAllocations ?? {}).filter(
-    ([, profileId]) => profileId === member.id
-  );
-  const availableGhosts = getUnallocatedGhosts(state.members, state.ghostAllocations ?? {});
+  const allocatedEntries = isDemoMode
+    ? []
+    : Object.entries(state.ghostAllocations ?? {}).filter(
+        ([, profileId]) => profileId === member.id
+      );
+  const availableGhosts = isDemoMode
+    ? []
+    : getUnallocatedGhosts(state.members, state.ghostAllocations ?? {});
 
   return (
     <div className="py-3 space-y-2.5">
@@ -413,6 +417,7 @@ export function AdminView() {
   const {
     state,
     currentUser,
+    isDemoMode,
     ghostMembersEnabled,
     toggleGhostMembers,
     simulateSignup,
@@ -464,7 +469,8 @@ export function AdminView() {
         </p>
       </div>
 
-      {/* Presentation Mode: Ghost Team Members Toggle */}
+      {/* Presentation Mode: Ghost Team Members Toggle (hidden in public Demo Mode) */}
+      {!isDemoMode && (
       <section className="zeus-card rounded-xl p-4 border-violet-500/35 bg-violet-500/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -501,6 +507,7 @@ export function AdminView() {
           {ghostMembersEnabled ? "Desativar fantasmas" : "Ativar membros fantasmas"}
         </button>
       </section>
+      )}
 
       {/* Pending Approvals */}
       <section className="zeus-card rounded-lg p-4 space-y-3">
@@ -520,8 +527,8 @@ export function AdminView() {
         )}
       </section>
 
-      {/* Simulate Signup (Local Demo Only) */}
-      {!isSupabaseConfigured && (
+      {/* Simulate Signup (Demo Mode Only) */}
+      {isDemoMode && (
         <section className="zeus-card rounded-lg p-4 space-y-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-amber-500" />

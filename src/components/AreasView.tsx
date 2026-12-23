@@ -20,12 +20,9 @@ import {
   computeProjectedReportScore,
   computeReportPercentage,
   computeTeamReportPercentage,
-  CORPORATE_AREAS,
   getAreaCardStyle,
-  getAreaMeta,
   getReportOverride,
-  TECHNICAL_AREAS,
-  ZEUS_AREAS,
+  toSafeExternalUrl,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { NavTab } from "./AppShell";
@@ -45,6 +42,11 @@ export function AreasView({
   const {
     state,
     currentUser,
+    isDemoMode,
+    areas,
+    technicalAreas,
+    corporateAreas,
+    getAreaMeta,
     toggleReportSection,
     addReportSection,
     updateReportSectionScore,
@@ -55,8 +57,8 @@ export function AreasView({
   } = useZeus();
 
   const defaultTech =
-    currentUser.areaIds.find((id) => TECHNICAL_AREAS.some((t) => t.id === id)) ??
-    TECHNICAL_AREAS[0].id;
+    currentUser.areaIds.find((id) => technicalAreas.some((t) => t.id === id)) ??
+    technicalAreas[0].id;
   const [selectedAreaId, setSelectedAreaId] = useState(defaultTech);
   const [areaTab, setAreaTab] = useState<"overview" | "director_requests">("overview");
   const [sectionTitle, setSectionTitle] = useState("");
@@ -73,7 +75,7 @@ export function AreasView({
   const seasonReports = state.reportSections.filter(
     (r) => r.seasonYear === state.activeSeason
   );
-  const area = TECHNICAL_AREAS.find((a) => a.id === selectedAreaId) ?? TECHNICAL_AREAS[0];
+  const area = technicalAreas.find((a) => a.id === selectedAreaId) ?? technicalAreas[0];
   const areaMembers = state.members.filter(
     (m) => m.accountStatus === "approved" && m.areaIds.includes(area.id)
   );
@@ -82,10 +84,10 @@ export function AreasView({
   const pct = computeReportPercentage(area.id, seasonReports, override);
   const areaScore = computeProjectedReportScore(seasonReports, area.id);
   const teamScore = computeProjectedReportScore(
-    seasonReports.filter((r) => TECHNICAL_AREAS.some((t) => t.id === r.areaId))
+    seasonReports.filter((r) => technicalAreas.some((t) => t.id === r.areaId))
   );
   const { teamPercentage } = computeTeamReportPercentage(
-    TECHNICAL_AREAS,
+    technicalAreas,
     seasonReports,
     state.reportOverrides,
     state.activeSeason
@@ -153,7 +155,7 @@ export function AreasView({
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">
-            Áreas Técnicas SAE ({state.activeSeason})
+            {isDemoMode ? `Divisões Técnicas (${state.activeSeason})` : `Áreas Técnicas SAE (${state.activeSeason})`}
           </h1>
           <p className="text-xs text-[var(--ink-subtle)]">
             Relatórios individuais, dependências e espaço privado.
@@ -198,7 +200,7 @@ export function AreasView({
             Divisão Corporativa
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            {CORPORATE_AREAS.map((corp) => (
+            {corporateAreas.map((corp) => (
               <button
                 key={corp.id}
                 type="button"
@@ -219,7 +221,7 @@ export function AreasView({
 
       {/* 8 Technical Areas Grid Selector */}
       <div data-tour="areas-grid" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        {TECHNICAL_AREAS.map((a) => {
+        {technicalAreas.map((a) => {
           const active = a.id === area.id;
           const aOverride = getReportOverride(state.reportOverrides, state.activeSeason, a.id);
           const aPct = computeReportPercentage(a.id, seasonReports, aOverride);
@@ -467,7 +469,7 @@ export function AreasView({
               </div>
               <div className="flex flex-wrap items-center gap-1">
                 <span className="text-[10px] text-[var(--ink-subtle)] mr-1">Conecta com:</span>
-                {ZEUS_AREAS.filter((a) => a.id !== area.id).map((a) => {
+                {areas.filter((a) => a.id !== area.id).map((a) => {
                   const selected = sectionImpacted.includes(a.id);
                   const meta = getAreaMeta(a.id);
                   return (
@@ -678,11 +680,11 @@ export function AreasView({
                                       {note.content}
                                     </p>
                                   )}
-                                  {note.externalUrl && (
+                                  {toSafeExternalUrl(note.externalUrl) && (
                                     <a
-                                      href={note.externalUrl}
+                                      href={toSafeExternalUrl(note.externalUrl)}
                                       target="_blank"
-                                      rel="noreferrer"
+                                      rel="noopener noreferrer"
                                       className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
                                     >
                                       Abrir link <ExternalLink className="h-3 w-3" />

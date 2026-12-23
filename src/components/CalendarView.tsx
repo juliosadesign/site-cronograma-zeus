@@ -7,9 +7,8 @@ import {
   canApproveInMeeting,
   canManageArea,
   computeDaysUntil,
-  getAreaMeta,
   parseFlexibleDateInput,
-  ZEUS_AREAS,
+  resolveCompetitionDateForSeason,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { CalendarCategory } from "@/lib/types";
@@ -74,36 +73,52 @@ function formatLocalIso(d: Date): string {
 }
 
 export function CalendarView() {
-  const { state, currentUser, setCompetitionDate, createCalendarEvent, deleteCalendarEvent } =
+  const { state, currentUser, isDemoMode, areas, getAreaMeta, setCompetitionDate, createCalendarEvent, deleteCalendarEvent } =
     useZeus();
 
-  const [todayIso, setTodayIso] = useState<string>("2026-11-24");
-  const [cursor, setCursor] = useState({ year: 2026, month: 10 });
-  const [selectedDate, setSelectedDate] = useState("2026-11-24");
+  const initialToday = formatLocalIso(new Date());
+  const [todayIso, setTodayIso] = useState<string>(initialToday);
+  const [cursor, setCursor] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const [selectedDate, setSelectedDate] = useState<string>(initialToday);
   const [seasonScope, setSeasonScope] = useState<"season" | "all">("all");
   const [jumpInput, setJumpInput] = useState("");
 
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState("2026-11-24");
+  const [date, setDate] = useState<string>(initialToday);
   const [category, setCategory] = useState<CalendarCategory>("deadline");
   const [areaId, setAreaId] = useState("");
   const [description, setDescription] = useState("");
 
   useEffect(() => {
-    const now = new Date();
-    const iso = formatLocalIso(now);
-    setTodayIso(iso);
-    setCursor({ year: now.getFullYear(), month: now.getMonth() });
-    setSelectedDate(iso);
-    setDate(iso);
+    const timer = window.setTimeout(() => {
+      const now = new Date();
+      const iso = formatLocalIso(now);
+      setTodayIso(iso);
+      setCursor({ year: now.getFullYear(), month: now.getMonth() });
+      setSelectedDate(iso);
+      setDate(iso);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const canManageComp = canApproveInMeeting(currentUser);
   const canCreate =
-    canManageComp || ZEUS_AREAS.some((a) => canManageArea(currentUser, a.id));
+    canManageComp || areas.some((a) => canManageArea(currentUser, a.id));
 
-  const daysUntilComp = computeDaysUntil(state.competitionDate, todayIso);
+  const seasonCompetitionDate = useMemo(
+    () =>
+      resolveCompetitionDateForSeason(
+        state.competitionDate,
+        state.calendarEvents,
+        state.activeSeason
+      ),
+    [state.competitionDate, state.calendarEvents, state.activeSeason]
+  );
+  const daysUntilComp = computeDaysUntil(seasonCompetitionDate, todayIso);
 
   const jumpToDate = (iso: string) => {
     const { year, monthIndex } = parseIsoParts(iso);
@@ -125,7 +140,7 @@ export function CalendarView() {
     let hasCompEventAtTarget = false;
     for (const ev of state.calendarEvents) {
       if (ev.category === "competition") {
-        if (ev.date !== state.competitionDate) continue;
+        if (ev.date !== seasonCompetitionDate) continue;
         hasCompEventAtTarget = true;
       } else if (seasonScope === "season" && ev.seasonYear !== state.activeSeason) {
         continue;
@@ -133,13 +148,17 @@ export function CalendarView() {
       list.push({ ...ev, deletable: ev.category !== "competition" });
     }
 
-    if (state.competitionDate && !hasCompEventAtTarget) {
+    if (seasonCompetitionDate && !hasCompEventAtTarget) {
       list.push({
         id: "comp-sae-target",
-        title: "Competição SAE AeroDesign Brasil — SJC",
-        date: state.competitionDate,
+        title: isDemoMode
+          ? `Etapa Nacional AeroLab — ${state.activeSeason}`
+          : `Competição SAE AeroDesign Brasil — ${state.activeSeason}`,
+        date: seasonCompetitionDate,
         category: "competition",
-        description: "Dia D — Etapa Nacional em São José dos Campos (SP).",
+        description: isDemoMode
+          ? "Data alvo simulada do ciclo (Modo Demo)."
+          : "Dia D — Etapa Nacional em São José dos Campos (SP).",
         deletable: false,
       });
     }
@@ -207,11 +226,12 @@ export function CalendarView() {
 
     return list.sort((a, b) => a.date.localeCompare(b.date));
   }, [
+    isDemoMode,
+    seasonCompetitionDate,
     seasonScope,
     state.activeSeason,
     state.aircraftRevisions,
     state.calendarEvents,
-    state.competitionDate,
     state.marketingCampaigns,
     state.meetings,
     state.sprints,
@@ -285,7 +305,9 @@ export function CalendarView() {
           </div>
           <div>
             <div className="text-xs font-medium text-[var(--ink-muted)]">
-              Contagem Regressiva · SAE AeroDesign Brasil (São José dos Campos)
+              {isDemoMode
+                ? `Contagem Regressiva · Ciclo ${state.activeSeason} (Demo)`
+                : `Contagem Regressiva · SAE AeroDesign Brasil ${state.activeSeason}`}
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
               <span className="font-mono text-2xl font-bold text-amber-500 dark:text-amber-400">
@@ -296,11 +318,11 @@ export function CalendarView() {
                   : `Passou há ${Math.abs(daysUntilComp)} dias`}
               </span>
               <span className="font-mono text-xs text-[var(--ink-muted)]">
-                ({formatPtBrDate(state.competitionDate)})
+                ({formatPtBrDate(seasonCompetitionDate)})
               </span>
               <button
                 type="button"
-                onClick={() => jumpToDate(state.competitionDate)}
+                onClick={() => jumpToDate(seasonCompetitionDate)}
                 className="inline-flex items-center gap-1 rounded-md border border-amber-400/70 bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-200 hover:bg-amber-400/30 transition-colors"
               >
                 <CalendarDays className="h-3 w-3" /> Ver no calendário
@@ -335,7 +357,7 @@ export function CalendarView() {
               <span>Data alvo:</span>
               <input
                 type="date"
-                value={state.competitionDate}
+                value={seasonCompetitionDate}
                 onChange={(e) => {
                   if (!e.target.value) return;
                   setCompetitionDate(e.target.value);
@@ -450,7 +472,7 @@ export function CalendarView() {
               className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs"
             >
               <option value="">Toda a equipe</option>
-              {ZEUS_AREAS.map((a) => (
+              {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   Área: {a.name}
                 </option>
@@ -522,7 +544,7 @@ export function CalendarView() {
               </form>
               <button
                 type="button"
-                onClick={() => jumpToDate(state.competitionDate)}
+                onClick={() => jumpToDate(seasonCompetitionDate)}
                 className="zeus-btn inline-flex items-center gap-1 rounded-md border border-amber-400/70 bg-amber-400/20 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-400/30"
               >
                 <Trophy className="h-3 w-3" /> Dia da Competição
@@ -598,7 +620,7 @@ export function CalendarView() {
               const isSelected = selectedDate === cell.iso;
               const isToday = todayIso === cell.iso;
               const isCompetitionDay =
-                cell.iso === state.competitionDate ||
+                cell.iso === seasonCompetitionDate ||
                 dayEvents.some((ev) => ev.category === "competition");
 
               const firstAreaEv = dayEvents.find((ev) => Boolean(ev.areaId));

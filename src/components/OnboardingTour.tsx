@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Compass, Sparkles, X } from "lucide-react";
+import { useZeus } from "@/lib/store";
 import type { NavTab } from "./AppShell";
 
 export const ZEUS_TOUR_STORAGE_KEY = "zeus_onboarding_tour_v1_done";
@@ -46,71 +47,78 @@ interface TourStep {
   tip: string;
 }
 
-const TOUR_STEPS: TourStep[] = [
-  {
-    id: "welcome",
-    tab: "dashboard",
-    title: "Bem-vindo à Plataforma Zeus AeroDesign",
-    description:
-      "Este guia rápido mostra onde fica cada módulo da equipe para você acompanhar sprints, metas, calendário e entregas sem se perder.",
-    tip: "Você pode reabrir este tutorial a qualquer momento pelo botão Tutorial no topo.",
-  },
-  {
-    id: "nav",
-    tab: "dashboard",
-    targetSelector: '[data-tour="sidebar-nav"]',
-    mobileTargetSelector: '[data-tour="mobile-nav"]',
-    title: "Menu Principal & Divisões",
-    description:
-      "Aqui você navega entre Visão Geral, Sprints, Áreas Técnicas (as 8 áreas de engenharia), Grafo de Impactos, Calendário e a divisão Corporativa (Marketing, Gestão e Financeiro).",
-    tip: "No computador você pode retrair o menu ou usar a caixa de filtro rápido no topo da barra.",
-  },
-  {
-    id: "season",
-    tab: "dashboard",
-    targetSelector: '[data-tour="season-switcher"]',
-    title: "Ciclo ZEUS 2026 & Novidades 2027",
-    description:
-      "Todo o cronograma e a equipe confirmada deste ano ficam concentrados em ZEUS 2026. O botão ZEUS 2027 já está reservado para a próxima temporada.",
-    tip: "A lista de membros de 2027 ainda será atualizada após as entradas e saídas da equipe.",
-  },
-  {
-    id: "sprints",
-    tab: "sprints",
-    targetSelector: '[data-tour="sprints-controls"]',
-    title: "Sprints, Pop-ups & Filtros de Data",
-    description:
-      "Por padrão exibimos tudo. Você pode filtrar digitando qualquer data ou mês (ex.: 15/03/2026 ou março), filtrar pela sua área ou marcar 'Deixar só minha área como padrão'.",
-    tip: "Os botões Nova Sprint e Nova Tarefa abrem pop-ups práticos para cadastrar entregas em sequência.",
-  },
-  {
-    id: "areas",
-    tab: "areas",
-    targetSelector: '[data-tour="areas-grid"]',
-    title: "Áreas Técnicas & Pedidos do Diretor",
-    description:
-      "Escolha uma das 8 áreas para ver o progresso do relatório, dependências e notas privadas. Dentro de cada área há também a aba exclusiva 'Pedidos do Diretor' para solicitar recursos da próxima atualização.",
-    tip: "Cada cartão usa a cor oficial da área para identificação visual rápida.",
-  },
-  {
-    id: "calendar",
-    tab: "calendar",
-    targetSelector: '[data-tour="calendar-banner"]',
-    title: "Calendário & Dia da Competição",
-    description:
-      "Acompanhe a contagem regressiva até a SAE Brasil e navegue pelo mês digitando uma data em 'Ir para data' ou clicando direto no destaque da competição.",
-    tip: "Os dias no calendário exibem as datas vinculadas aos marcos de Sprint, Reuniões e Competição.",
-  },
-  {
-    id: "header",
-    tab: "dashboard",
-    targetSelector: '[data-tour="header-actions"]',
-    title: "Busca Rápida, Presença & Ajuda",
-    description:
-      "Use Ctrl+K para pular direto para qualquer área, tarefa ou membro, marque 'Na sala' quando estiver no laboratório da UEMA e reabra este Tutorial sempre que precisar.",
-    tip: "Bom voo! Se quiser rever os passos depois, clique em Tutorial aqui em cima.",
-  },
-];
+function buildTourSteps(isDemoMode: boolean): TourStep[] {
+  return [
+    {
+      id: "welcome",
+      tab: "dashboard",
+      title: isDemoMode
+        ? "Bem-vindo ao Modo Demo da Plataforma"
+        : "Bem-vindo à Plataforma Zeus AeroDesign",
+      description: isDemoMode
+        ? "Você está navegando em um ambiente 100% fictício. Teste filtros, permissões, gráficos e aprovações livremente sem precisar de conta."
+        : "Este guia rápido mostra onde fica cada módulo da equipe para você acompanhar sprints, metas, calendário e entregas sem se perder.",
+      tip: "Você pode reabrir este tutorial a qualquer momento pelo botão Tutorial no topo.",
+    },
+    {
+      id: "nav",
+      tab: "dashboard",
+      targetSelector: '[data-tour="sidebar-nav"]',
+      mobileTargetSelector: '[data-tour="mobile-nav"]',
+      title: "Menu Principal & Divisões",
+      description:
+        "Aqui você navega entre Visão Geral, Sprints, Divisões Técnicas, Grafo de Impactos, Calendário e os módulos corporativos.",
+      tip: "No computador você pode retrair o menu lateral; no celular, use o botão Mais para ver todos os módulos.",
+    },
+    {
+      id: "season",
+      tab: "dashboard",
+      targetSelector: '[data-tour="season-switcher"]',
+      title: "Ciclo 2026 & Novidades 2027",
+      description:
+        "Todo o cronograma e a equipe deste ano ficam concentrados em 2026. O seletor 2027 já está reservado para o próximo ciclo.",
+      tip: "A lista de membros de 2027 ainda será atualizada na virada de temporada.",
+    },
+    {
+      id: "sprints",
+      tab: "sprints",
+      targetSelector: '[data-tour="sprints-controls"]',
+      title: "Sprints, Pop-ups & Filtros de Data",
+      description:
+        "Por padrão exibimos tudo. Você pode alternar entre Kanban e Lista, filtrar por data ou mês (ex.: 15/03/2026 ou março), ou filtrar pela sua divisão.",
+      tip: "Os botões Nova Sprint e Nova Tarefa abrem pop-ups práticos para cadastrar entregas em sequência.",
+    },
+    {
+      id: "areas",
+      tab: "areas",
+      targetSelector: '[data-tour="areas-grid"]',
+      title: "Divisões Técnicas & Pedidos da Coordenação",
+      description:
+        "Escolha uma das 8 divisões para ver o progresso do relatório, dependências e notas privadas. Há também a aba exclusiva de pedidos de melhoria para a próxima atualização.",
+      tip: "Cada cartão usa a cor oficial da divisão para identificação visual rápida.",
+    },
+    {
+      id: "calendar",
+      tab: "calendar",
+      targetSelector: '[data-tour="calendar-banner"]',
+      title: "Calendário & Dia da Competição",
+      description:
+        "Acompanhe a contagem regressiva até a competição da temporada e navegue pelo mês digitando uma data em 'Ir para data' ou clicando no destaque.",
+      tip: "Os dias no calendário exibem os marcos de Sprint, Reuniões e Competição.",
+    },
+    {
+      id: "header",
+      tab: "dashboard",
+      targetSelector: '[data-tour="header-actions"]',
+      title: "Busca Rápida, Presença & Ajuda",
+      description:
+        "Use Ctrl+K para pular direto para qualquer área, tarefa ou membro, marque 'Na sala' quando estiver presente no laboratório e reabra este Tutorial quando precisar.",
+      tip: isDemoMode
+        ? "Troque de perfil no seletor do topo para testar permissões de Liderança, Direção e Calouro."
+        : "Bom voo! Se quiser rever os passos depois, clique em Tutorial aqui em cima.",
+    },
+  ];
+}
 
 interface TargetRect {
   top: number;
@@ -128,24 +136,28 @@ export function OnboardingTour({
   onClose: () => void;
   onNavigate: (tab: NavTab) => void;
 }) {
+  const { isDemoMode } = useZeus();
+  const tourSteps = useMemo(() => buildTourSteps(isDemoMode), [isDemoMode]);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
 
-  const safeStepIndex = Math.min(stepIndex, TOUR_STEPS.length - 1);
-  const step = TOUR_STEPS[safeStepIndex];
+  const safeStepIndex = Math.min(stepIndex, tourSteps.length - 1);
+  const step = tourSteps[safeStepIndex];
+  const stepTargetSelector = step.targetSelector;
+  const stepMobileTargetSelector = step.mobileTargetSelector;
 
   const finishTour = useCallback(() => {
     markTourCompleted();
     setStepIndex(0);
     setTargetRect(null);
     onClose();
-  }, [onClose]);
+  }, [onClose, setStepIndex]);
 
   const measureTarget = useCallback(() => {
     if (!open || typeof window === "undefined") return;
     const isMobile = window.innerWidth < 768;
     const selector =
-      isMobile && step.mobileTargetSelector ? step.mobileTargetSelector : step.targetSelector;
+      isMobile && stepMobileTargetSelector ? stepMobileTargetSelector : stepTargetSelector;
     if (!selector) {
       setTargetRect(null);
       return;
@@ -167,7 +179,7 @@ export function OnboardingTour({
       width: Math.min(window.innerWidth - 16, rect.width + pad * 2),
       height: Math.min(window.innerHeight - 16, rect.height + pad * 2),
     });
-  }, [open, step.mobileTargetSelector, step.targetSelector]);
+  }, [open, stepMobileTargetSelector, stepTargetSelector]);
 
   useEffect(() => {
     if (!open) return;
@@ -191,7 +203,7 @@ export function OnboardingTour({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") finishTour();
       if (e.key === "ArrowRight") {
-        if (safeStepIndex < TOUR_STEPS.length - 1) setStepIndex((i) => i + 1);
+        if (safeStepIndex < tourSteps.length - 1) setStepIndex((i) => i + 1);
         else finishTour();
       }
       if (e.key === "ArrowLeft" && safeStepIndex > 0) {
@@ -200,7 +212,7 @@ export function OnboardingTour({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, safeStepIndex, finishTour]);
+  }, [open, safeStepIndex, finishTour, tourSteps.length]);
 
   if (!open) return null;
 
@@ -279,7 +291,7 @@ export function OnboardingTour({
         <div className="flex items-start justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-500/20 text-sky-300 dark:border-sky-600/35 dark:bg-sky-100 dark:text-sky-700 px-2.5 py-0.5 text-[10px] font-mono font-semibold">
             <Compass className="h-3 w-3" />
-            PASSO {safeStepIndex + 1} DE {TOUR_STEPS.length}
+            PASSO {safeStepIndex + 1} DE {tourSteps.length}
           </div>
           <button
             type="button"
@@ -306,7 +318,7 @@ export function OnboardingTour({
         {/* Step dots */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-1">
-            {TOUR_STEPS.map((s, idx) => (
+            {tourSteps.map((s, idx) => (
               <button
                 key={s.id}
                 type="button"
@@ -340,7 +352,7 @@ export function OnboardingTour({
               </button>
             )}
 
-            {safeStepIndex < TOUR_STEPS.length - 1 ? (
+            {safeStepIndex < tourSteps.length - 1 ? (
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => i + 1)}

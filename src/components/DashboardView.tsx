@@ -26,17 +26,14 @@ import {
   computeDaysUntil,
   computeFlightReadiness,
   computeTeamReportPercentage,
-  CORPORATE_AREAS,
   doesDateRangeOverlap,
   evaluateScheduleHealth,
   formatIsoToBr,
   getAreaCardStyle,
-  getAreaMeta,
   getMemberLabStatus,
   isDateInPeriod,
   parseFlexibleDateInput,
-  TECHNICAL_AREAS,
-  ZEUS_AREAS,
+  resolveCompetitionDateForSeason,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { PeriodFilter } from "@/lib/types";
@@ -61,8 +58,18 @@ export function DashboardView({
   onNavigate: (tab: NavTab) => void;
   onOpenProfile: (memberId: string) => void;
 }) {
-  const { state, currentUser, createAnnouncement, togglePinAnnouncement, toggleMyLabPresence } =
-    useZeus();
+  const {
+    state,
+    currentUser,
+    isDemoMode,
+    areas,
+    technicalAreas,
+    corporateAreas,
+    getAreaMeta,
+    createAnnouncement,
+    togglePinAnnouncement,
+    toggleMyLabPresence,
+  } = useZeus();
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -73,12 +80,15 @@ export function DashboardView({
 
   const [nowInfo, setNowInfo] = useState<{ iso: string; dayOfWeek: number; minutes: number } | null>(null);
   useEffect(() => {
-    const now = new Date();
-    setNowInfo({
-      iso: now.toISOString().slice(0, 10),
-      dayOfWeek: now.getDay(),
-      minutes: now.getHours() * 60 + now.getMinutes(),
-    });
+    const timer = window.setTimeout(() => {
+      const now = new Date();
+      setNowInfo({
+        iso: now.toISOString().slice(0, 10),
+        dayOfWeek: now.getDay(),
+        minutes: now.getHours() * 60 + now.getMinutes(),
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const parsedFrom = parseFlexibleDateInput(dateFromRaw, state.activeSeason);
@@ -145,9 +155,9 @@ export function DashboardView({
     (a) => a.seasonYear === state.activeSeason && matchesTimeFilter(a.createdAt)
   );
 
-  // Compute SAE Technical Report % strictly over the 8 Technical Areas (Corporate stays separated)
+  // Compute Technical Report % strictly over the 8 Technical Areas (Corporate stays separated)
   const { teamPercentage, byArea } = computeTeamReportPercentage(
-    TECHNICAL_AREAS,
+    technicalAreas,
     seasonReports,
     state.reportOverrides,
     state.activeSeason
@@ -170,7 +180,12 @@ export function DashboardView({
         : ("away" as const),
     }))
     .filter((entry) => entry.labStatus !== "away");
-  const daysUntilComp = nowInfo ? computeDaysUntil(state.competitionDate, nowInfo.iso) : null;
+  const seasonCompetitionDate = resolveCompetitionDateForSeason(
+    state.competitionDate,
+    state.calendarEvents,
+    state.activeSeason
+  );
+  const daysUntilComp = nowInfo ? computeDaysUntil(seasonCompetitionDate, nowInfo.iso) : null;
   const scheduleHealth =
     daysUntilComp !== null ? evaluateScheduleHealth(teamPercentage, daysUntilComp) : null;
 
@@ -197,7 +212,7 @@ export function DashboardView({
       return Math.round((present / recs.length) * 100);
     });
 
-  const heatmapRows = ZEUS_AREAS.map((area) => {
+  const heatmapRows = areas.map((area) => {
     const areaReport = byArea.find((b) => b.areaId === area.id);
     const areaTasks = activeTasks.filter((t) => t.areaId === area.id);
     const sprintPct =
@@ -317,7 +332,7 @@ export function DashboardView({
             type="text"
             value={dateFromRaw}
             onChange={(e) => setDateFromRaw(e.target.value)}
-            placeholder="De: 15/03/2026"
+            placeholder={`De: 15/03/${state.activeSeason}`}
             aria-label="Filtrar painel por data inicial digitando"
             className="h-7 w-32 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-[11px] focus:outline-none focus:border-[var(--hairline-strong)]"
           />
@@ -326,7 +341,7 @@ export function DashboardView({
             type="text"
             value={dateToRaw}
             onChange={(e) => setDateToRaw(e.target.value)}
-            placeholder="Até: 30/06/2026"
+            placeholder={`Até: 30/06/${state.activeSeason}`}
             aria-label="Filtrar painel por data final digitando"
             className="h-7 w-32 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-[11px] focus:outline-none focus:border-[var(--hairline-strong)]"
           />
@@ -399,7 +414,7 @@ export function DashboardView({
           className="text-left p-4 hover:bg-[var(--surface-2)]/50 transition-colors"
         >
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
-            <span>SAE Brasil SJC</span>
+            <span>{isDemoMode ? `Competição ${state.activeSeason}` : `SAE Brasil ${state.activeSeason}`}</span>
             <Trophy className="h-3.5 w-3.5 text-amber-500" />
           </div>
           <div className="mt-2.5 flex items-baseline justify-between gap-2">
@@ -410,7 +425,7 @@ export function DashboardView({
                 ? `${daysUntilComp}d`
                 : daysUntilComp === 0
                 ? "Hoje"
-                : "Fim"}
+                : "Encerrada"}
             </span>
             {scheduleHealth && (
               <span
@@ -427,7 +442,7 @@ export function DashboardView({
             )}
           </div>
           <div className="mt-1.5 font-mono text-[11px] text-[var(--ink-subtle)] tabular-nums">
-            {state.competitionDate}
+            {formatIsoToBr(seasonCompetitionDate)}
           </div>
         </button>
 
@@ -710,10 +725,10 @@ export function DashboardView({
           <div className="lg:col-span-2 space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-subtle)] flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-sky-400" />
-              Áreas Técnicas SAE ({TECHNICAL_AREAS.length})
+              {isDemoMode ? `Divisões Técnicas (${technicalAreas.length})` : `Áreas Técnicas SAE (${technicalAreas.length})`}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {TECHNICAL_AREAS.map((area) => (
+              {technicalAreas.map((area) => (
                 <button
                   key={area.id}
                   type="button"
@@ -742,10 +757,10 @@ export function DashboardView({
           <div className="space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90 flex items-center gap-1.5">
               <Briefcase className="h-3.5 w-3.5 text-amber-400" />
-              Divisão Corporativa ({CORPORATE_AREAS.length})
+              Divisão Corporativa ({corporateAreas.length})
             </div>
             <div className="space-y-2.5">
-              {CORPORATE_AREAS.map((area) => (
+              {corporateAreas.map((area) => (
                 <button
                   key={area.id}
                   type="button"

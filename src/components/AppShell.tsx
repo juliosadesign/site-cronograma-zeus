@@ -8,7 +8,6 @@ import {
   Calendar,
   CalendarCheck2,
   ClipboardCheck,
-  Command,
   DollarSign,
   FolderLock,
   Ghost,
@@ -17,15 +16,18 @@ import {
   LayoutDashboard,
   ListChecks,
   Lock,
+  LogIn,
   LogOut,
   MapPin,
   Megaphone,
+  Menu,
   Moon,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Rocket,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sun,
   Users,
@@ -34,7 +36,6 @@ import {
 import {
   canAccessFinance,
   canApproveAccounts,
-  getAreaMeta,
   ROLE_META,
 } from "@/lib/domain";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -102,6 +103,9 @@ export function AppShell({
   const {
     state,
     currentUser,
+    isDemoMode,
+    exitDemoMode,
+    getAreaMeta,
     ghostMembersEnabled,
     toggleGhostMembers,
     switchUser,
@@ -121,15 +125,19 @@ export function AppShell({
     () => false
   );
   const [show2027Modal, setShow2027Modal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (!show2027Modal) return;
+    if (!show2027Modal && !mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShow2027Modal(false);
+      if (e.key === "Escape") {
+        setShow2027Modal(false);
+        setMobileMenuOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [show2027Modal]);
+  }, [show2027Modal, mobileMenuOpen]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -160,7 +168,7 @@ export function AppShell({
   }> = [
     { id: "dashboard", label: "Visão Geral", shortLabel: "Início", icon: LayoutDashboard },
     { id: "sprints", label: "Sprints", shortLabel: "Sprints", icon: ListChecks },
-    { id: "areas", label: "Áreas Técnicas", shortLabel: "Áreas", icon: FolderLock },
+    { id: "areas", label: isDemoMode ? "Divisões Técnicas" : "Áreas Técnicas", shortLabel: isDemoMode ? "Divisões" : "Áreas", icon: FolderLock },
     { id: "graph", label: "Grafo Obsidian", shortLabel: "Grafo", icon: Network },
     { id: "revisoes", label: "Design Freeze", shortLabel: "Revisões", icon: GitCommitHorizontal },
     { id: "archive", label: "Acervo & Relatórios", shortLabel: "Acervo", icon: Archive },
@@ -181,23 +189,23 @@ export function AppShell({
     {
       id: "financeiro",
       areaId: "financeiro",
-      label: "Financeiro",
-      shortLabel: "Fin.",
+      label: getAreaMeta("financeiro").name,
+      shortLabel: getAreaMeta("financeiro").shortCode,
       icon: DollarSign,
       locked: !hasFinanceAccess,
     },
     {
       id: "marketing",
       areaId: "marketing",
-      label: "Marketing",
-      shortLabel: "Mkt",
+      label: getAreaMeta("marketing").name,
+      shortLabel: getAreaMeta("marketing").shortCode,
       icon: Megaphone,
     },
     {
       id: "gestao",
       areaId: "gestao",
-      label: "Gestão & OKRs",
-      shortLabel: "Gestão",
+      label: isDemoMode ? getAreaMeta("gestao").name : "Gestão & OKRs",
+      shortLabel: "OKRs",
       icon: Briefcase,
     },
   ];
@@ -207,7 +215,7 @@ export function AppShell({
         {
           id: "admin" as const,
           label: "Gestão & Contas",
-          shortLabel: "Gestão",
+          shortLabel: "Admin",
           icon: ShieldCheck,
           badge: pendingCount || undefined,
         },
@@ -215,6 +223,11 @@ export function AppShell({
     : [];
 
   const allNav = [...platformNav, ...corporateNav, ...managementNav];
+  const primaryMobileIds = new Set<NavTab>(["dashboard", "sprints", "areas", "calendar"]);
+  const primaryMobileNav = (["dashboard", "sprints", "areas", "calendar"] as NavTab[])
+    .map((id) => allNav.find((item) => item.id === id))
+    .filter((item): item is (typeof allNav)[number] => Boolean(item));
+  const isOverflowTabActive = !primaryMobileIds.has(activeTab);
   const approvedMembers = state.members.filter((m) => m.accountStatus === "approved");
 
   const activeNavClass =
@@ -244,7 +257,7 @@ export function AppShell({
             />
             {!collapsed && (
               <span className="font-mono text-[10px] text-[var(--ink-subtle)] tracking-wider truncate">
-                UEMA
+                {isDemoMode ? "DEMO" : "UEMA"}
               </span>
             )}
           </div>
@@ -416,27 +429,32 @@ export function AppShell({
           </button>
 
           {!collapsed && (
-            <div className="text-[10px] text-[var(--ink-subtle)] flex items-center justify-between px-2 pb-0.5">
-              <span>{isSupabaseConfigured ? "Online" : "Modo Demo"}</span>
-              {isSupabaseConfigured ? (
-                <button
-                  onClick={() => void signOut()}
-                  title="Sair da conta"
-                  className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
-                >
-                  <LogOut className="h-3 w-3" />
-                  Sair
-                </button>
-              ) : (
-                <button
-                  onClick={resetDemo}
-                  title="Resetar dados de demonstração"
-                  className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </button>
-              )}
+            <div className="text-[10px] text-[var(--ink-subtle)] flex items-center justify-between gap-2 px-2 pb-0.5">
+              <span className={isDemoMode ? "text-sky-400 font-medium" : ""}>
+                {isDemoMode ? "Modo Demo" : isSupabaseConfigured ? "Online" : "Local"}
+              </span>
+              <div className="flex items-center gap-2">
+                {isDemoMode && (
+                  <button
+                    onClick={resetDemo}
+                    title="Resetar dados de demonstração"
+                    className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </button>
+                )}
+                {isSupabaseConfigured && (
+                  <button
+                    onClick={() => (isDemoMode ? exitDemoMode() : void signOut())}
+                    title={isDemoMode ? "Sair do Modo Demo e fazer login" : "Sair da conta"}
+                    className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors"
+                  >
+                    {isDemoMode ? <LogIn className="h-3 w-3" /> : <LogOut className="h-3 w-3" />}
+                    {isDemoMode ? "Login" : "Sair"}
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -511,14 +529,20 @@ export function AppShell({
               title="Busca rápida (Ctrl+K)"
               className="h-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink-subtle)] hover:text-[var(--ink)] hover:border-[var(--hairline-strong)] inline-flex items-center gap-1.5 transition-colors"
             >
-              <Command className="h-3 w-3" />
+              <Search className="h-3 w-3" />
               <span className="hidden lg:inline">Buscar</span>
               <kbd className="hidden sm:inline font-mono text-[10px] text-[var(--ink-subtle)]">
                 ⌘K
               </kbd>
             </button>
 
-            {canApproveAccounts(currentUser) && (
+            {isDemoMode && (
+              <span className="hidden xl:inline-flex items-center rounded-md border border-sky-500/35 bg-sky-500/10 px-2 h-7 font-mono text-[10px] font-medium text-sky-400">
+                DEMO · DADOS FICTÍCIOS
+              </span>
+            )}
+
+            {!isDemoMode && canApproveAccounts(currentUser) && (
               <button
                 type="button"
                 onClick={toggleGhostMembers}
@@ -556,7 +580,7 @@ export function AppShell({
               </span>
             </button>
 
-            {!isSupabaseConfigured && (
+            {isDemoMode && (
               <label className="flex items-center gap-1 text-xs">
                 <select
                   aria-label="Selecionar usuário de demonstração"
@@ -568,7 +592,7 @@ export function AppShell({
                       onTabChange("dashboard");
                     }
                   }}
-                  className="h-7 rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink)] focus:outline-none"
+                  className="h-7 max-w-[140px] sm:max-w-[200px] rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink)] focus:outline-none"
                 >
                   {approvedMembers
                     .filter((m) => !m.isGhost)
@@ -594,33 +618,229 @@ export function AppShell({
         <main className="flex-1 px-4 md:px-7 py-6 max-w-[1280px] w-full mx-auto">{children}</main>
       </div>
 
-      {/* Mobile PWA Bottom Navigation */}
+      {/* Mobile PWA Bottom Navigation (5 fixed slots, zero horizontal overflow) */}
       <nav
         data-tour="mobile-nav"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--hairline)] bg-[var(--surface-1)]/95 backdrop-blur flex overflow-x-auto px-1 py-1.5 gap-1"
+        aria-label="Navegação principal mobile"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--hairline)] bg-[var(--surface-1)]/95 backdrop-blur grid grid-cols-5 px-1 py-1.5 gap-0.5"
       >
-        {allNav.map((item) => {
+        {primaryMobileNav.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => onTabChange(item.id)}
-              className={`relative shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 px-2 py-1 rounded-md text-[10px] font-medium ${
-                active ? "text-blue-400 bg-blue-600/15" : "text-[var(--ink-subtle)]"
+              type="button"
+              onClick={() => {
+                onTabChange(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`relative min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-md text-[10px] font-medium transition-colors ${
+                active ? "text-amber-500 bg-[var(--surface-2)]" : "text-[var(--ink-subtle)]"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span>{item.shortLabel}</span>
-              {"badge" in item && item.badge ? (
-                <span className="absolute -top-0.5 right-1 h-3.5 min-w-3.5 rounded-full bg-amber-500 text-black px-1 text-[9px] font-bold flex items-center justify-center">
-                  {item.badge}
-                </span>
-              ) : null}
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate max-w-full">{item.shortLabel}</span>
             </button>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Abrir mais módulos"
+          className={`relative min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-md text-[10px] font-medium transition-colors ${
+            mobileMenuOpen || isOverflowTabActive
+              ? "text-amber-500 bg-[var(--surface-2)]"
+              : "text-[var(--ink-subtle)]"
+          }`}
+        >
+          <Menu className="h-4 w-4 shrink-0" />
+          <span className="truncate max-w-full">Mais</span>
+          {pendingCount > 0 && isAdmin && (
+            <span className="absolute top-0.5 right-2.5 h-3.5 min-w-3.5 rounded-full bg-amber-500 text-black px-1 text-[9px] font-bold flex items-center justify-center">
+              {pendingCount}
+            </span>
+          )}
+        </button>
       </nav>
+
+      {/* Mobile Bottom Sheet Drawer with all grouped modules */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Todos os módulos"
+            className="w-full max-h-[78vh] overflow-y-auto rounded-t-2xl border-t border-[var(--hairline-strong)] bg-[var(--surface-1)] p-4 pb-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold">Módulos da Plataforma</div>
+                <div className="text-[11px] text-[var(--ink-subtle)]">
+                  {isDemoMode ? "Modo Demo · Dados fictícios" : "Navegação completa"}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Fechar menu"
+                className="h-8 w-8 rounded-md border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-subtle)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                Engenharia
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {platformNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onTabChange(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-left transition-colors ${
+                        active ? activeNavClass : "border-[var(--hairline)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-amber-500" : ""}`} />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[var(--hairline)]">
+              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                Corporativo
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {corporateNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  const meta = getAreaMeta(item.areaId);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onTabChange(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs text-left transition-colors ${
+                        active ? activeNavClass : "border-[var(--hairline)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: meta.colorHex }}
+                        />
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.locked && <Lock className="h-3 w-3 shrink-0 opacity-70" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {managementNav.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[var(--hairline)]">
+                <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                  Liderança
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {managementNav.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          onTabChange(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs text-left ${
+                          active ? activeNavClass : "border-[var(--hairline)] text-[var(--ink-muted)]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge ? (
+                          <span className="rounded-full bg-amber-500/15 text-amber-500 px-1.5 font-mono text-[10px] font-medium">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenProfile(currentUser.id);
+                  setMobileMenuOpen(false);
+                }}
+                className="inline-flex items-center gap-2 text-[var(--ink)] font-medium"
+              >
+                <MemberAvatar member={currentUser} size="sm" />
+                <span>{currentUser.fullName}</span>
+              </button>
+              <div className="flex items-center gap-2">
+                {isDemoMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetDemo();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--ink-subtle)]"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Reset
+                  </button>
+                )}
+                {isSupabaseConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (isDemoMode) exitDemoMode();
+                      else void signOut();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--ink-subtle)]"
+                  >
+                    {isDemoMode ? <LogIn className="h-3 w-3" /> : <LogOut className="h-3 w-3" />}
+                    {isDemoMode ? "Login" : "Sair"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal 2027: EM BREVE NOVIDADES */}
       {show2027Modal && (

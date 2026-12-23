@@ -13,8 +13,6 @@ import {
   canApproveInMeeting,
   canManageArea,
   getAreaCardStyle,
-  getAreaName,
-  ZEUS_AREAS,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { AttendanceStatus, MeetingType } from "@/lib/types";
@@ -45,6 +43,8 @@ export function MeetingsView({
   const {
     state,
     currentUser,
+    areas,
+    getAreaMeta,
     createMeeting,
     setAttendance,
     toggleMeetingApproval,
@@ -62,12 +62,12 @@ export function MeetingsView({
   const [minutesNotes, setMinutesNotes] = useState("");
 
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState(`${state.activeSeason}-11-24`);
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [type, setType] = useState<MeetingType>("general");
   const [areaId, setAreaId] = useState(currentUser.directorAreaIds[0] ?? "aerodinamica");
 
   const canCreateGeneral = canApproveInMeeting(currentUser);
-  const manageableAreas = ZEUS_AREAS.filter((a) => canManageArea(currentUser, a.id));
+  const manageableAreas = areas.filter((a) => canManageArea(currentUser, a.id));
   const canCreateAny = canCreateGeneral || manageableAreas.length > 0;
 
   const selectedMeeting =
@@ -415,7 +415,7 @@ export function MeetingsView({
                       <CalendarDays className="h-3 w-3" /> {mt.date}
                     </span>
                     <span>
-                      {mt.type === "general" ? "Geral" : getAreaName(mt.areaId ?? "")}
+                      {mt.type === "general" ? "Geral" : getAreaMeta(mt.areaId ?? "").name}
                     </span>
                   </div>
                 </button>

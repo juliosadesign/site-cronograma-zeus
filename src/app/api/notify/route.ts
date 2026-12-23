@@ -16,7 +16,10 @@ const ALLOWED_ROLES = new Set(["desenvolvedor", "capitao", "cocapitao"]);
 export async function POST(req: Request) {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+    const supabaseAnonKey =
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      "";
     if (!supabaseUrl || !supabaseAnonKey) {
       return NextResponse.json(
         { ok: false, error: "Supabase não configurado no servidor." },
@@ -99,10 +102,17 @@ export async function POST(req: Request) {
     }
 
     if (body.channel === "discord") {
-      if (
-        !webhookUrl.startsWith("https://discord.com/api/webhooks/") &&
-        !webhookUrl.startsWith("https://discordapp.com/api/webhooks/")
-      ) {
+      let isValidDiscordWebhook = false;
+      try {
+        const parsed = new URL(webhookUrl);
+        isValidDiscordWebhook =
+          parsed.protocol === "https:" &&
+          (parsed.hostname === "discord.com" || parsed.hostname === "discordapp.com") &&
+          parsed.pathname.startsWith("/api/webhooks/");
+      } catch {
+        isValidDiscordWebhook = false;
+      }
+      if (!isValidDiscordWebhook) {
         return NextResponse.json(
           { ok: false, error: "Webhook do Discord inválido." },
           { status: 400 }

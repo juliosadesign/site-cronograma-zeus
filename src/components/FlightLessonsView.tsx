@@ -18,7 +18,6 @@ import {
   canApproveInMeeting,
   canManageArea,
   computeFlightReadiness,
-  ZEUS_AREAS,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { CompetitionLesson, FlightCategory, LessonSeverity } from "@/lib/types";
@@ -44,6 +43,7 @@ export function FlightLessonsView() {
   const {
     state,
     currentUser,
+    areas,
     toggleFlightCheckItem,
     addFlightCheckItem,
     resetFlightChecklist,
@@ -79,7 +79,7 @@ export function FlightLessonsView() {
   const readiness = computeFlightReadiness(seasonChecks);
   const canManageFlight =
     canApproveInMeeting(currentUser) ||
-    ZEUS_AREAS.some((a) => canManageArea(currentUser, a.id));
+    areas.some((a) => canManageArea(currentUser, a.id));
   const isTop = canApproveInMeeting(currentUser);
 
   const displayedLessons = state.competitionLessons.filter(
@@ -220,7 +220,7 @@ export function FlightLessonsView() {
                   onChange={(e) => setCheckAreaId(e.target.value)}
                   className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2 py-1.5 text-xs"
                 >
-                  {ZEUS_AREAS.map((a) => (
+                  {areas.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
                     </option>
@@ -259,12 +259,17 @@ export function FlightLessonsView() {
                 Nenhum item de checklist para ZEUS {state.activeSeason} ainda.
               </div>
             ) : (
-              seasonChecks.map((item) => (
+              seasonChecks.map((item) => {
+                const canToggleItem =
+                  isTop || Boolean(item.areaId && canManageArea(currentUser, item.areaId));
+                return (
                 <button
                   key={item.id}
                   type="button"
+                  disabled={!canToggleItem}
+                  title={!canToggleItem ? "Apenas liderança ou diretor da área pode marcar este item" : undefined}
                   onClick={() => toggleFlightCheckItem(item.id)}
-                  className={`w-full text-left rounded-lg border p-3 flex items-start gap-2.5 transition-colors ${
+                  className={`w-full text-left rounded-lg border p-3 flex items-start gap-2.5 transition-colors disabled:opacity-70 disabled:cursor-not-allowed ${
                     item.checked
                       ? "border-emerald-500/35 bg-emerald-500/10"
                       : item.critical
@@ -297,7 +302,8 @@ export function FlightLessonsView() {
                     )}
                   </div>
                 </button>
-              ))
+                );
+              })
             )}
           </div>
         </section>
@@ -365,7 +371,7 @@ export function FlightLessonsView() {
                   onChange={(e) => setLesAreaId(e.target.value)}
                   className="rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2 py-1.5 text-xs"
                 >
-                  {ZEUS_AREAS.filter((a) => canManageArea(currentUser, a.id)).map((a) => (
+                  {areas.filter((a) => canManageArea(currentUser, a.id)).map((a) => (
                     <option key={a.id} value={a.id}>
                       Área: {a.name}
                     </option>
@@ -396,7 +402,7 @@ export function FlightLessonsView() {
                 className="w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs"
               />
               <div className="flex flex-wrap gap-1">
-                {ZEUS_AREAS.filter((a) => a.id !== lesAreaId).map((a) => {
+                {areas.filter((a) => a.id !== lesAreaId).map((a) => {
                   const active = lesImpacted.includes(a.id);
                   return (
                     <button

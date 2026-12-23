@@ -3,11 +3,11 @@
 import { Code2, Crown, Shield, User, UserCheck } from "lucide-react";
 import {
   AREA_ROLE_META,
-  getAreaMeta,
   PRIORITY_META,
   ROLE_META,
   TASK_STATUS_META,
 } from "@/lib/domain";
+import { useZeus } from "@/lib/store";
 import type { AreaRole, Priority, Role, TaskStatus } from "@/lib/types";
 
 const ROLE_ICON: Record<Role, React.ComponentType<{ className?: string }>> = {
@@ -33,6 +33,7 @@ export function RoleBadge({ role }: { role: Role }) {
 }
 
 export function AreaRoleBadge({ role, areaId }: { role: AreaRole; areaId?: string }) {
+  const { getAreaMeta } = useZeus();
   const roleMeta = AREA_ROLE_META[role];
   const areaMeta = areaId ? getAreaMeta(areaId) : null;
   return (
@@ -85,6 +86,7 @@ export function AreaChip({
   subtle?: boolean;
   showName?: boolean;
 }) {
+  const { getAreaMeta } = useZeus();
   const meta = getAreaMeta(areaId);
   return (
     <span

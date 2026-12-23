@@ -599,18 +599,21 @@ export function AircraftBlueprint3D() {
 
       <div className="text-[11px] text-[var(--ink-subtle)]">{mesh.note}</div>
 
-      {/* Fun team poll */}
+      {/* Fun team poll (stacked horizontal rows so labels never squeeze inside 1/3 width) */}
       <div className="pt-2.5 border-t border-[var(--hairline)] space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="font-medium flex items-center gap-1.5">
-            <Heart className="h-3.5 w-3.5 text-amber-500" />
-            Qual dos 3 você mais gosta? <span className="text-[var(--ink-subtle)]">(só pela resenha)</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
+          <span className="font-medium flex items-center gap-1.5 min-w-0">
+            <Heart className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <span>
+              Qual dos 3 você mais gosta?{" "}
+              <span className="text-[var(--ink-subtle)] font-normal">(só pela resenha)</span>
+            </span>
           </span>
-          <span className="font-mono text-[10px] text-[var(--ink-subtle)]">
+          <span className="font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums shrink-0">
             {totalVotes} voto(s)
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="space-y-1.5">
           {(["monoplano", "biplano", "asa_voadora"] as AircraftConcept[]).map((c) => {
             const votes = tally[c];
             const pct = totalVotes === 0 ? 0 : Math.round((votes / totalVotes) * 100);
@@ -623,17 +626,35 @@ export function AircraftBlueprint3D() {
                   setConcept(c);
                   voteAircraftConcept(c);
                 }}
-                className={`zeus-btn rounded-lg border px-2 py-1.5 text-left transition-colors ${
+                className={`relative overflow-hidden w-full zeus-btn rounded-lg border px-2.5 py-2 text-left transition-colors ${
                   picked
-                    ? "border-amber-500 bg-amber-500/15"
-                    : "border-[var(--hairline)] bg-[var(--surface-2)]/70 hover:border-[var(--hairline-strong)]"
+                    ? "border-amber-500 bg-amber-500/10"
+                    : "border-[var(--hairline)] bg-[var(--surface-2)]/60 hover:border-[var(--hairline-strong)]"
                 }`}
               >
-                <div className="text-[11px] font-medium truncate">{CONCEPT_LABEL[c]}</div>
-                <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] text-[var(--ink-subtle)]">
-                  <span>{votes}</span>
-                  <span className={picked ? "text-amber-400 font-semibold" : ""}>{pct}%</span>
-                </div>
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-0 left-0 transition-all duration-300 ${
+                    picked ? "bg-amber-500/18" : "bg-sky-500/10"
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+                <span className="relative flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-[var(--ink)]">
+                    {CONCEPT_LABEL[c]}
+                    {picked && (
+                      <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-amber-400">
+                        seu voto
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--ink-subtle)] tabular-nums shrink-0">
+                    {votes} ·{" "}
+                    <span className={picked ? "text-amber-400 font-semibold" : "text-[var(--ink-muted)]"}>
+                      {pct}%
+                    </span>
+                  </span>
+                </span>
               </button>
             );
           })}

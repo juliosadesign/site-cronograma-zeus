@@ -3,6 +3,7 @@ import type {
   ArchiveDocument,
   Area,
   AreaRole,
+  CalendarEvent,
   CompetitionLesson,
   FinancialTransaction,
   FlightChecklistItem,
@@ -13,6 +14,7 @@ import type {
   Priority,
   ReportSection,
   Role,
+  SeasonYear,
   SprintTask,
   TaskStatus,
 } from "./types";
@@ -155,6 +157,182 @@ export const ZEUS_AREAS: Area[] = [
 export const TECHNICAL_AREAS: Area[] = ZEUS_AREAS.filter((a) => a.category === "technical");
 export const CORPORATE_AREAS: Area[] = ZEUS_AREAS.filter((a) => a.category === "corporate");
 
+export const DEMO_AREAS: Area[] = [
+  {
+    id: "aerodinamica",
+    name: "Divisão 01 · Perfis & Fluxo",
+    shortCode: "D01",
+    description: "Análises de escoamento, superfícies sustentadoras e arrasto.",
+    category: "technical",
+    colorHex: "#38bdf8",
+    chipClass: "border-sky-400/45 bg-sky-500/12 text-sky-600 dark:text-sky-300",
+    borderClass: "border-sky-400/50",
+    dotClass: "bg-sky-400",
+    bgTintClass: "bg-sky-500/10",
+  },
+  {
+    id: "cargas",
+    name: "Divisão 02 · Esforços & Envelope",
+    shortCode: "D02",
+    description: "Diagramas de carregamento, margens e vibração.",
+    category: "technical",
+    colorHex: "#f43f5e",
+    chipClass: "border-rose-400/45 bg-rose-500/12 text-rose-600 dark:text-rose-300",
+    borderClass: "border-rose-400/50",
+    dotClass: "bg-rose-500",
+    bgTintClass: "bg-rose-500/10",
+  },
+  {
+    id: "estabilidade",
+    name: "Divisão 03 · Dinâmica & Comandos",
+    shortCode: "D03",
+    description: "Equilíbrio, superfícies móveis e resposta dinâmica.",
+    category: "technical",
+    colorHex: "#a78bfa",
+    chipClass: "border-violet-400/45 bg-violet-500/12 text-violet-600 dark:text-violet-300",
+    borderClass: "border-violet-400/50",
+    dotClass: "bg-violet-400",
+    bgTintClass: "bg-violet-500/10",
+  },
+  {
+    id: "estruturas",
+    name: "Divisão 04 · Célula & Materiais",
+    shortCode: "D04",
+    description: "Dimensionamento mecânico, compósitos e ensaios de bancada.",
+    category: "technical",
+    colorHex: "#f97316",
+    chipClass: "border-orange-400/45 bg-orange-500/12 text-orange-600 dark:text-orange-300",
+    borderClass: "border-orange-400/50",
+    dotClass: "bg-orange-500",
+    bgTintClass: "bg-orange-500/10",
+  },
+  {
+    id: "desempenho",
+    name: "Divisão 05 · Missão & Trajetória",
+    shortCode: "D05",
+    description: "Simulações de partida, subida, capacidade e métricas.",
+    category: "technical",
+    colorHex: "#34d399",
+    chipClass: "border-emerald-400/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+    borderClass: "border-emerald-400/50",
+    dotClass: "bg-emerald-400",
+    bgTintClass: "bg-emerald-500/10",
+  },
+  {
+    id: "eletrico",
+    name: "Divisão 06 · Aviônica & Energia",
+    shortCode: "D06",
+    description: "Propulsão elétrica, chicotes, baterias e telemetria.",
+    category: "technical",
+    colorHex: "#facc15",
+    chipClass: "border-yellow-400/45 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300",
+    borderClass: "border-yellow-400/50",
+    dotClass: "bg-yellow-400",
+    bgTintClass: "bg-yellow-500/10",
+  },
+  {
+    id: "plantas",
+    name: "Divisão 07 · Desenho & Pranchas",
+    shortCode: "D07",
+    description: "Detalhamento 2D, vistas técnicas e documentação gráfica.",
+    category: "technical",
+    colorHex: "#818cf8",
+    chipClass: "border-indigo-400/45 bg-indigo-500/12 text-indigo-600 dark:text-indigo-300",
+    borderClass: "border-indigo-400/50",
+    dotClass: "bg-indigo-400",
+    bgTintClass: "bg-indigo-500/10",
+  },
+  {
+    id: "integracao",
+    name: "Divisão 08 · Montagem & Sistemas",
+    shortCode: "D08",
+    description: "Coordenação CAD, interfaces, massas e balanceamento.",
+    category: "technical",
+    colorHex: "#2dd4bf",
+    chipClass: "border-teal-400/45 bg-teal-500/12 text-teal-700 dark:text-teal-300",
+    borderClass: "border-teal-400/50",
+    dotClass: "bg-teal-400",
+    bgTintClass: "bg-teal-500/10",
+  },
+  {
+    id: "marketing",
+    name: "Núcleo Comunicação",
+    shortCode: "COM",
+    description: "Identidade visual, parcerias institucionais e conteúdo.",
+    category: "corporate",
+    colorHex: "#e879f9",
+    chipClass: "border-fuchsia-400/45 bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300",
+    borderClass: "border-fuchsia-400/50",
+    dotClass: "bg-fuchsia-400",
+    bgTintClass: "bg-fuchsia-500/10",
+  },
+  {
+    id: "gestao",
+    name: "Núcleo Operações",
+    shortCode: "OPS",
+    description: "Planejamento de ciclos, entregas, ritos e OKRs.",
+    category: "corporate",
+    colorHex: "#60a5fa",
+    chipClass: "border-blue-400/45 bg-blue-500/12 text-blue-700 dark:text-blue-300",
+    borderClass: "border-blue-400/50",
+    dotClass: "bg-blue-400",
+    bgTintClass: "bg-blue-500/10",
+  },
+  {
+    id: "financeiro",
+    name: "Núcleo Orçamento",
+    shortCode: "ORC",
+    description: "Controle de caixa, cotações, tetos e prestação de contas.",
+    category: "corporate",
+    colorHex: "#a3e635",
+    chipClass: "border-lime-400/45 bg-lime-500/12 text-lime-700 dark:text-lime-300",
+    borderClass: "border-lime-400/50",
+    dotClass: "bg-lime-400",
+    bgTintClass: "bg-lime-500/10",
+  },
+];
+
+export const DEMO_TECHNICAL_AREAS: Area[] = DEMO_AREAS.filter((a) => a.category === "technical");
+export const DEMO_CORPORATE_AREAS: Area[] = DEMO_AREAS.filter((a) => a.category === "corporate");
+
+export const DEFAULT_COMPETITION_DATES: Record<SeasonYear, string> = {
+  2026: "2026-10-29",
+  2027: "2027-10-28",
+};
+
+export function resolveCompetitionDateForSeason(
+  competitionDate: string,
+  calendarEvents: CalendarEvent[],
+  activeSeason: SeasonYear
+): string {
+  const seasonPrefix = `${activeSeason}-`;
+  const seasonEvent = calendarEvents.find(
+    (ev) =>
+      ev.category === "competition" &&
+      (ev.seasonYear === activeSeason || ev.date.startsWith(seasonPrefix))
+  );
+  if (seasonEvent?.date) return seasonEvent.date;
+  if (competitionDate && competitionDate.startsWith(seasonPrefix)) {
+    return competitionDate;
+  }
+  return DEFAULT_COMPETITION_DATES[activeSeason] ?? competitionDate;
+}
+
+export function toSafeExternalUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const AREA_ROLE_META: Record<AreaRole, { label: string; badgeClass: string }> = {
   diretor: {
     label: "Diretor da Área",
@@ -244,9 +422,9 @@ export const TASK_STATUS_META: Record<TaskStatus, { label: string; dotClass: str
   },
 };
 
-export function getAreaMeta(areaId: string): Area {
+export function getAreaMetaFromList(areaId: string, areas: Area[]): Area {
   return (
-    ZEUS_AREAS.find((a) => a.id === areaId) ?? {
+    areas.find((a) => a.id === areaId) ?? {
       id: areaId,
       name: areaId,
       shortCode: areaId.toUpperCase().slice(0, 4),
@@ -259,6 +437,10 @@ export function getAreaMeta(areaId: string): Area {
       bgTintClass: "bg-sky-500/10",
     }
   );
+}
+
+export function getAreaMeta(areaId: string): Area {
+  return getAreaMetaFromList(areaId, ZEUS_AREAS);
 }
 
 /** Builds full-square uniform area tint, 4-sided border, and subtle edge highlight from hex. */
@@ -476,12 +658,20 @@ export function computeAttendanceStats(
   return { present, absent, justified, total, rate };
 }
 
+export function getAreaNameFromList(areaId: string, areas: Area[]): string {
+  return areas.find((a) => a.id === areaId)?.name ?? areaId;
+}
+
+export function getAreaCodeFromList(areaId: string, areas: Area[]): string {
+  return areas.find((a) => a.id === areaId)?.shortCode ?? areaId.toUpperCase();
+}
+
 export function getAreaName(areaId: string): string {
-  return ZEUS_AREAS.find((a) => a.id === areaId)?.name ?? areaId;
+  return getAreaNameFromList(areaId, ZEUS_AREAS);
 }
 
 export function getAreaCode(areaId: string): string {
-  return ZEUS_AREAS.find((a) => a.id === areaId)?.shortCode ?? areaId.toUpperCase();
+  return getAreaCodeFromList(areaId, ZEUS_AREAS);
 }
 
 export function getInitials(fullName: string): string {

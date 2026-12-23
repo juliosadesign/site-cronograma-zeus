@@ -21,10 +21,18 @@ import {
   canManageMarketing,
   canUpdateTaskStatus,
   canViewPrivateArea,
+  CORPORATE_AREAS,
+  DEFAULT_COMPETITION_DATES,
+  DEMO_AREAS,
+  DEMO_CORPORATE_AREAS,
+  DEMO_TECHNICAL_AREAS,
+  getAreaMetaFromList,
   getReportOverrideKey,
   isTopLeadership,
+  TECHNICAL_AREAS,
+  ZEUS_AREAS,
 } from "./domain";
-import { INITIAL_ZEUS_STATE } from "./seed";
+import { DEMO_ZEUS_STATE } from "./demo-seed";
 import {
   applyGhostMembersOverlay,
   buildMembershipsForGhost,
@@ -36,9 +44,9 @@ import {
 import { isSupabaseConfigured, supabase } from "./supabase";
 import type {
   AircraftConcept,
-  AircraftRevision,
   AircraftRevisionStatus,
   ArchiveDocType,
+  Area,
   AreaMembership,
   AreaRole,
   AttendanceStatus,
@@ -64,8 +72,35 @@ import type {
 } from "./types";
 
 const STORAGE_KEY = "zeus_aero_v3_state";
+const PUBLIC_DEMO_STORAGE_KEY = "zeus_public_demo_v1_state";
+const DEMO_MODE_FLAG_KEY = "zeus_public_demo_active_v1";
+const DEMO_MODE_EVENT = "zeus-public-demo-change";
 const GHOST_MODE_KEY = "zeus_ghost_members_v1";
 const GHOST_MODE_EVENT = "zeus-ghost-mode-change";
+
+function subscribeDemoMode(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener("popstate", callback);
+  window.addEventListener(DEMO_MODE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(DEMO_MODE_EVENT, callback);
+  };
+}
+
+function getDemoModeSnapshot(): boolean {
+  if (!isSupabaseConfigured) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    const param = new URLSearchParams(window.location.search).get("demo");
+    if (param === "1" || param === "true") return true;
+    return localStorage.getItem(DEMO_MODE_FLAG_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function subscribeGhostMode(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
@@ -95,6 +130,13 @@ export interface ToastMessage {
 interface ZeusContextValue {
   state: ZeusState;
   currentUser: Member;
+  isDemoMode: boolean;
+  enterDemoMode: () => void;
+  exitDemoMode: () => void;
+  areas: Area[];
+  technicalAreas: Area[];
+  corporateAreas: Area[];
+  getAreaMeta: (areaId: string) => Area;
   ghostMembersEnabled: boolean;
   setGhostMembersEnabled: (enabled: boolean) => void;
   toggleGhostMembers: () => void;
@@ -344,7 +386,7 @@ function emptyRemoteState(uid: string): ZeusState {
   return {
     currentUserId: uid,
     activeSeason: 2026,
-    competitionDate: "2027-10-28",
+    competitionDate: DEFAULT_COMPETITION_DATES[2026],
     calendarEvents: [],
     conceptVotes: {},
     notificationConfig: {},
@@ -371,9 +413,9 @@ function emptyRemoteState(uid: string): ZeusState {
   };
 }
 
-function hydrateState(parsed: Partial<ZeusState>): ZeusState {
-  const seedById = new Map(INITIAL_ZEUS_STATE.members.map((m) => [m.id, m]));
-  const members = (parsed.members ?? INITIAL_ZEUS_STATE.members).map((m) => {
+function hydrateDemoState(parsed: Partial<ZeusState>): ZeusState {
+  const seedById = new Map(DEMO_ZEUS_STATE.members.map((m) => [m.id, m]));
+  const members = (parsed.members ?? DEMO_ZEUS_STATE.members).map((m) => {
     const seedMember = seedById.get(m.id);
     const memberships: AreaMembership[] =
       m.areaMemberships ??
@@ -399,40 +441,55 @@ function hydrateState(parsed: Partial<ZeusState>): ZeusState {
   });
 
   return {
-    ...INITIAL_ZEUS_STATE,
+    ...DEMO_ZEUS_STATE,
     ...parsed,
     members,
-    activeSeason: parsed.activeSeason ?? INITIAL_ZEUS_STATE.activeSeason,
-    competitionDate: parsed.competitionDate ?? INITIAL_ZEUS_STATE.competitionDate,
-    calendarEvents: (parsed.calendarEvents ?? INITIAL_ZEUS_STATE.calendarEvents).map((e) => ({
+    activeSeason: parsed.activeSeason ?? DEMO_ZEUS_STATE.activeSeason,
+    competitionDate: parsed.competitionDate ?? DEMO_ZEUS_STATE.competitionDate,
+    calendarEvents: (parsed.calendarEvents ?? DEMO_ZEUS_STATE.calendarEvents).map((e) => ({
       ...e,
       seasonYear: e.seasonYear ?? 2026,
     })),
-    sprints: (parsed.sprints ?? INITIAL_ZEUS_STATE.sprints).map((sp) => ({
+    sprints: (parsed.sprints ?? DEMO_ZEUS_STATE.sprints).map((sp) => ({
       ...sp,
       seasonYear: sp.seasonYear ?? 2026,
     })),
-    reportSections: (parsed.reportSections ?? INITIAL_ZEUS_STATE.reportSections).map((r) => ({
+    reportSections: (parsed.reportSections ?? DEMO_ZEUS_STATE.reportSections).map((r) => ({
       ...r,
       seasonYear: r.seasonYear ?? 2026,
     })),
-    meetings: (parsed.meetings ?? INITIAL_ZEUS_STATE.meetings).map((mt) => ({
+    meetings: (parsed.meetings ?? DEMO_ZEUS_STATE.meetings).map((mt) => ({
       ...mt,
       seasonYear: mt.seasonYear ?? 2026,
     })),
-    announcements: (parsed.announcements ?? INITIAL_ZEUS_STATE.announcements).map((a) => ({
+    announcements: (parsed.announcements ?? DEMO_ZEUS_STATE.announcements).map((a) => ({
       ...a,
       seasonYear: a.seasonYear ?? 2026,
     })),
-    taskComments: parsed.taskComments ?? INITIAL_ZEUS_STATE.taskComments,
-    financialTransactions: parsed.financialTransactions ?? INITIAL_ZEUS_STATE.financialTransactions,
-    areaBudgets: parsed.areaBudgets ?? INITIAL_ZEUS_STATE.areaBudgets,
-    marketingCampaigns: parsed.marketingCampaigns ?? INITIAL_ZEUS_STATE.marketingCampaigns,
-    teamOKRs: parsed.teamOKRs ?? INITIAL_ZEUS_STATE.teamOKRs,
-    aircraftRevisions: parsed.aircraftRevisions ?? INITIAL_ZEUS_STATE.aircraftRevisions,
-    areaFeatureRequests: parsed.areaFeatureRequests ?? INITIAL_ZEUS_STATE.areaFeatureRequests,
-    ghostAllocations: parsed.ghostAllocations ?? INITIAL_ZEUS_STATE.ghostAllocations,
+    taskComments: parsed.taskComments ?? DEMO_ZEUS_STATE.taskComments,
+    financialTransactions: parsed.financialTransactions ?? DEMO_ZEUS_STATE.financialTransactions,
+    areaBudgets: parsed.areaBudgets ?? DEMO_ZEUS_STATE.areaBudgets,
+    marketingCampaigns: parsed.marketingCampaigns ?? DEMO_ZEUS_STATE.marketingCampaigns,
+    teamOKRs: parsed.teamOKRs ?? DEMO_ZEUS_STATE.teamOKRs,
+    aircraftRevisions: parsed.aircraftRevisions ?? DEMO_ZEUS_STATE.aircraftRevisions,
+    areaFeatureRequests: parsed.areaFeatureRequests ?? DEMO_ZEUS_STATE.areaFeatureRequests,
+    ghostAllocations: {},
   };
+}
+
+function loadDemoStateFromStorage(): ZeusState {
+  try {
+    if (typeof window === "undefined") return DEMO_ZEUS_STATE;
+    const raw =
+      localStorage.getItem(PUBLIC_DEMO_STORAGE_KEY) ??
+      (!isSupabaseConfigured ? localStorage.getItem(STORAGE_KEY) : null);
+    if (!raw) return DEMO_ZEUS_STATE;
+    const parsed = JSON.parse(raw) as Partial<ZeusState>;
+    if (!parsed?.members?.length) return DEMO_ZEUS_STATE;
+    return hydrateDemoState(parsed);
+  } catch {
+    return DEMO_ZEUS_STATE;
+  }
 }
 
 const FALLBACK_GUEST: Member = {
@@ -450,22 +507,38 @@ const FALLBACK_GUEST: Member = {
 };
 
 export function ZeusProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<ZeusState>(
-    isSupabaseConfigured ? emptyRemoteState("guest") : INITIAL_ZEUS_STATE
+  const isDemoMode = useSyncExternalStore(
+    subscribeDemoMode,
+    getDemoModeSnapshot,
+    () => !isSupabaseConfigured
   );
-  const [hydrated, setHydrated] = useState(false);
+  const [remoteState, setRemoteState] = useState<ZeusState>(emptyRemoteState("guest"));
+  const [demoState, setDemoState] = useState<ZeusState>(DEMO_ZEUS_STATE);
+  const [demoHydrated, setDemoHydrated] = useState(false);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [sessionUser, setSessionUser] = useState<User | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const ghostMembersEnabled = useSyncExternalStore(
+  const rawGhostMembersEnabled = useSyncExternalStore(
     subscribeGhostMode,
     getGhostModeSnapshot,
     () => false
   );
+  const ghostMembersEnabled = !isDemoMode && rawGhostMembersEnabled;
   const [ghostTaskAssignees, setGhostTaskAssignees] = useState<Record<string, string>>({});
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const state = isDemoMode ? demoState : remoteState;
+  const setState = isDemoMode ? setDemoState : setRemoteState;
+  const canSyncRemote = isSupabaseConfigured && Boolean(supabase) && !isDemoMode && Boolean(sessionUser);
+  const areas = isDemoMode ? DEMO_AREAS : ZEUS_AREAS;
+  const technicalAreas = isDemoMode ? DEMO_TECHNICAL_AREAS : TECHNICAL_AREAS;
+  const corporateAreas = isDemoMode ? DEMO_CORPORATE_AREAS : CORPORATE_AREAS;
+  const resolveAreaMeta = useCallback(
+    (areaId: string) => getAreaMetaFromList(areaId, areas),
+    [areas]
+  );
 
   const showToast = useCallback((type: ToastMessage["type"], message: string) => {
     setToast({ id: Date.now(), type, message });
@@ -490,7 +563,8 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleGhostMembers = useCallback(() => {
-    const next = !ghostMembersEnabled;
+    if (isDemoMode) return;
+    const next = !rawGhostMembersEnabled;
     setGhostMembersEnabled(next);
     showToast(
       "info",
@@ -498,11 +572,43 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         ? "Modo apresentação ativado: membros fantasmas visíveis apenas neste navegador."
         : "Modo apresentação desativado: exibindo somente contas reais cadastradas."
     );
-  }, [ghostMembersEnabled, setGhostMembersEnabled, showToast]);
+  }, [isDemoMode, rawGhostMembersEnabled, setGhostMembersEnabled, showToast]);
+
+  const enterDemoMode = useCallback(() => {
+    try {
+      localStorage.setItem(DEMO_MODE_FLAG_KEY, "true");
+    } catch {
+      // ignore storage access issues
+    }
+    setDemoState(loadDemoStateFromStorage());
+    setDemoHydrated(true);
+    setGhostTaskAssignees({});
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(DEMO_MODE_EVENT));
+    }
+    showToast("info", "Modo Demo ativado com dados 100% fictícios.");
+  }, [showToast]);
+
+  const exitDemoMode = useCallback(() => {
+    if (!isSupabaseConfigured) return;
+    try {
+      localStorage.setItem(DEMO_MODE_FLAG_KEY, "false");
+    } catch {
+      // ignore storage access issues
+    }
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("demo")) {
+        url.searchParams.delete("demo");
+        window.history.replaceState({}, "", url.toString());
+      }
+      window.dispatchEvent(new Event(DEMO_MODE_EVENT));
+    }
+  }, []);
 
   const loadRemoteState = useCallback(async (user: User | null, silent = false) => {
     if (!supabase || !user) {
-      setState(emptyRemoteState("guest"));
+      setRemoteState(emptyRemoteState("guest"));
       setNeedsOnboarding(false);
       setAuthLoading(false);
       return;
@@ -522,7 +628,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
 
       if (!ownProfile) {
         setNeedsOnboarding(true);
-        setState(emptyRemoteState(user.id));
+        setRemoteState(emptyRemoteState(user.id));
         setAuthLoading(false);
         return;
       }
@@ -578,7 +684,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       };
 
       if (ownProfile.account_status !== "approved") {
-        setState({
+        setRemoteState({
           ...emptyRemoteState(user.id),
           members: [mapMember(ownProfile, ownAreas ?? [])],
         });
@@ -673,10 +779,10 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           }
         : {};
 
-      setState((prev) => ({
+      setRemoteState((prev) => ({
         currentUserId: user.id,
         activeSeason: prev.activeSeason ?? 2026,
-        competitionDate: settingsRes.data?.competition_date ?? "2027-10-28",
+        competitionDate: settingsRes.data?.competition_date ?? DEFAULT_COMPETITION_DATES[2026],
         conceptVotes,
         notificationConfig: nData ? loadedNotifyConfig : (prev.notificationConfig ?? {}),
         calendarEvents: (calendarRes.data ?? []).map((ev) => ({
@@ -900,22 +1006,19 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   useEffect(() => {
+    if (!isDemoMode || demoHydrated) return;
+    const loaded = loadDemoStateFromStorage();
+    const timer = window.setTimeout(() => {
+      setDemoState(loaded);
+      setDemoHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [isDemoMode, demoHydrated]);
+
+  useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<ZeusState>;
-          if (parsed?.members?.length) {
-            setState(hydrateState(parsed));
-          }
-        }
-      } catch {
-        // corrupted localStorage falls back to INITIAL_ZEUS_STATE
-      } finally {
-        setHydrated(true);
-        setAuthLoading(false);
-      }
-      return;
+      const timer = window.setTimeout(() => setAuthLoading(false), 0);
+      return () => window.clearTimeout(timer);
     }
 
     let active = true;
@@ -938,7 +1041,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
   }, [loadRemoteState]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !sessionUser) return;
+    if (!canSyncRemote || !supabase || !sessionUser) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const scheduleSilentRefresh = () => {
@@ -960,16 +1063,16 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       if (timer) clearTimeout(timer);
       void supabase?.removeChannel(channel);
     };
-  }, [loadRemoteState, sessionUser]);
+  }, [canSyncRemote, loadRemoteState, sessionUser]);
 
   useEffect(() => {
-    if (isSupabaseConfigured || !hydrated) return;
+    if (!isDemoMode || !demoHydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(PUBLIC_DEMO_STORAGE_KEY, JSON.stringify(demoState));
     } catch {
       // ignore quota errors
     }
-  }, [state, hydrated]);
+  }, [demoState, isDemoMode, demoHydrated]);
 
   const currentUser = useMemo(
     () => state.members.find((m) => m.id === state.currentUserId) ?? state.members[0] ?? FALLBACK_GUEST,
@@ -977,6 +1080,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
   );
 
   const effectiveState = useMemo(() => {
+    if (isDemoMode) return state;
     const overlaid = applyGhostMembersOverlay(state, ghostMembersEnabled);
     if (!ghostMembersEnabled || Object.keys(ghostTaskAssignees).length === 0) {
       return overlaid;
@@ -989,14 +1093,14 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           : task
       ),
     };
-  }, [state, ghostMembersEnabled, ghostTaskAssignees]);
+  }, [isDemoMode, state, ghostMembersEnabled, ghostTaskAssignees]);
 
   const runRemote = useCallback(
     async (
       op: () => PromiseLike<{ error: { message: string } | null }>,
       successNotice?: string
     ) => {
-      if (!isSupabaseConfigured || !supabase) return;
+      if (!canSyncRemote || !supabase) return;
       const { error } = await op();
       if (error) {
         setAuthError(error.message);
@@ -1006,7 +1110,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         showToast("success", successNotice);
       }
     },
-    [loadRemoteState, sessionUser, showToast]
+    [canSyncRemote, loadRemoteState, sessionUser, showToast]
   );
 
   const sendChannelNotification = useCallback(
@@ -1017,8 +1121,8 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       override?: NotificationConfig
     ): Promise<{ ok: boolean; error?: string }> => {
       const cfg = override ?? state.notificationConfig;
-      if (!supabase) {
-        return { ok: false, error: "Disponível quando conectado ao Supabase." };
+      if (isDemoMode || !supabase) {
+        return { ok: false, error: "Disponível apenas no modo online autenticado." };
       }
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
@@ -1044,7 +1148,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       });
       return (await res.json()) as { ok: boolean; error?: string };
     },
-    [state.notificationConfig]
+    [isDemoMode, state.notificationConfig]
   );
 
   const dispatchAutoNotification = useCallback(
@@ -1053,7 +1157,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       title: string,
       message: string
     ) => {
-      if (!isSupabaseConfigured || !supabase || !isTopLeadership(currentUser.role)) return;
+      if (!canSyncRemote || !supabase || !isTopLeadership(currentUser.role)) return;
       const cfg = state.notificationConfig;
       const enabled =
         (eventType === "announcement" && cfg.autoNotifyAnnouncements) ||
@@ -1068,13 +1172,20 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         void sendChannelNotification("telegram", title, message);
       }
     },
-    [currentUser.role, sendChannelNotification, state.notificationConfig]
+    [canSyncRemote, currentUser.role, sendChannelNotification, state.notificationConfig]
   );
 
   const value = useMemo<ZeusContextValue>(
     () => ({
       state: effectiveState,
       currentUser,
+      isDemoMode,
+      enterDemoMode,
+      exitDemoMode,
+      areas,
+      technicalAreas,
+      corporateAreas,
+      getAreaMeta: resolveAreaMeta,
       ghostMembersEnabled,
       setGhostMembersEnabled,
       toggleGhostMembers,
@@ -1085,15 +1196,15 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       toast,
       showToast,
       dismissToast,
-      refreshRemote: () => loadRemoteState(sessionUser),
+      refreshRemote: () => (isDemoMode ? Promise.resolve() : loadRemoteState(sessionUser)),
       signOut: async () => {
         if (!supabase) return;
         await supabase.auth.signOut();
         setSessionUser(null);
-        setState(emptyRemoteState("guest"));
+        setRemoteState(emptyRemoteState("guest"));
       },
       completeOnboarding: async ({ fullName, requestedRole, areaMemberships }) => {
-        if (!supabase || !sessionUser) return;
+        if (isDemoMode || !supabase || !sessionUser) return;
         const membershipsPayload = (
           areaMemberships.length ? areaMemberships : [{ areaId: "aerodinamica", role: "calouro" }]
         ).map((m) => ({ area_id: m.areaId, area_role: m.role }));
@@ -1113,9 +1224,14 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       },
       switchUser: (memberId) => setState((s) => ({ ...s, currentUserId: memberId })),
       resetDemo: () => {
-        if (isSupabaseConfigured) return;
-        localStorage.removeItem(STORAGE_KEY);
-        setState(INITIAL_ZEUS_STATE);
+        if (!isDemoMode) return;
+        try {
+          localStorage.removeItem(PUBLIC_DEMO_STORAGE_KEY);
+          if (!isSupabaseConfigured) localStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        setDemoState(DEMO_ZEUS_STATE);
         showToast("info", "Dados de demonstração restaurados.");
       },
       setActiveSeason: (year) => setState((s) => ({ ...s, activeSeason: year })),
@@ -1127,7 +1243,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             m.id === s.currentUserId ? { ...m, inLabNow: next } : m
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("profiles").update({ in_lab_now: next }).eq("id", currentUser.id)
           );
@@ -1138,7 +1254,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           conceptVotes: { ...s.conceptVotes, [currentUser.id]: concept },
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("concept_votes").upsert({
               profile_id: currentUser.id,
@@ -1158,7 +1274,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           members: s.members.map((m) => (m.id === memberId ? { ...m, labSlots } : m)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("profiles").update({ lab_slots: labSlots }).eq("id", memberId)
           );
@@ -1174,7 +1290,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             r.id === sectionId ? { ...r, maxScore: safeScore } : r
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("report_sections").update({ max_score: safeScore }).eq("id", sectionId)
           );
@@ -1190,7 +1306,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       saveNotificationConfigRemote: async (config) => {
         if (!canApproveAccounts(currentUser)) return;
         setState((s) => ({ ...s, notificationConfig: config }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           await runRemote(
             () =>
               supabase!.from("team_notification_settings").upsert({
@@ -1227,7 +1343,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           members: s.members.map((m) => (m.id === memberId ? { ...m, ...patch } : m)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {};
           if (patch.avatarUrl !== undefined) dbPatch.avatar_url = patch.avatarUrl;
           if (patch.bio !== undefined) dbPatch.bio = patch.bio;
@@ -1239,14 +1355,40 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       },
       setCompetitionDate: (dateIso) => {
         if (!canApproveInMeeting(currentUser) || !dateIso) return;
-        setState((s) => ({
-          ...s,
-          competitionDate: dateIso,
-          calendarEvents: s.calendarEvents.map((ev) =>
-            ev.category === "competition" ? { ...ev, date: dateIso } : ev
-          ),
-        }));
-        if (isSupabaseConfigured && supabase) {
+        setState((s) => {
+          const seasonPrefix = `${s.activeSeason}-`;
+          const hasSeasonComp = s.calendarEvents.some(
+            (ev) =>
+              ev.category === "competition" &&
+              (ev.seasonYear === s.activeSeason || ev.date.startsWith(seasonPrefix))
+          );
+          const nextEvents = hasSeasonComp
+            ? s.calendarEvents.map((ev) =>
+                ev.category === "competition" &&
+                (ev.seasonYear === s.activeSeason || ev.date.startsWith(seasonPrefix))
+                  ? { ...ev, date: dateIso }
+                  : ev
+              )
+            : [
+                ...s.calendarEvents,
+                {
+                  id: newId("ev"),
+                  seasonYear: s.activeSeason,
+                  title: isDemoMode
+                    ? `Etapa Nacional AeroLab — Ciclo ${s.activeSeason}`
+                    : `Competição SAE AeroDesign Brasil — ${s.activeSeason}`,
+                  date: dateIso,
+                  category: "competition" as CalendarCategory,
+                  description: "Data alvo da temporada.",
+                },
+              ];
+          return {
+            ...s,
+            competitionDate: dateIso,
+            calendarEvents: nextEvents,
+          };
+        });
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("team_settings").upsert({ id: 1, competition_date: dateIso })
           );
@@ -1263,7 +1405,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           calendarEvents: [{ id, seasonYear, ...input }, ...s.calendarEvents],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("calendar_events").insert({
               id,
@@ -1289,7 +1431,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           calendarEvents: s.calendarEvents.filter((item) => item.id !== eventId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("calendar_events").delete().eq("id", eventId));
         }
       },
@@ -1306,7 +1448,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
               : t
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!
               .from("sprint_tasks")
@@ -1337,7 +1479,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
               : t
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!
               .from("sprint_tasks")
@@ -1379,7 +1521,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             `${target.title} (${target.areaId.toUpperCase()}) foi oficializada por ${currentUser.fullName}.`
           );
         }
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!
               .from("sprint_tasks")
@@ -1414,7 +1556,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             { id: commentId, taskId, authorId: currentUser.id, body: cleanReason, kind: "rejection", createdAt: today },
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             await runRemote(() =>
               supabase!
@@ -1471,7 +1613,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             `${input.title} bloqueada por ${input.blockedByAreaId.toUpperCase()}: ${input.blockedReason ?? ""}`
           );
         }
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("sprint_tasks").insert({
               id,
@@ -1523,7 +1665,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             `${patch.title ?? target.title} aguardando ${patch.blockedByAreaId.toUpperCase()}: ${patch.blockedReason ?? ""}`
           );
         }
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {};
           if (patch.title !== undefined) dbPatch.title = patch.title;
           if (patch.description !== undefined) dbPatch.description = patch.description;
@@ -1554,7 +1696,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           tasks: s.tasks.filter((t) => t.id !== taskId),
           taskComments: s.taskComments.filter((c) => c.taskId !== taskId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("sprint_tasks").delete().eq("id", taskId));
         }
       },
@@ -1569,7 +1711,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             { id, taskId, authorId: currentUser.id, body: body.trim(), kind, createdAt: today },
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("task_comments").insert({
               id,
@@ -1588,7 +1730,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           taskComments: s.taskComments.filter((item) => item.id !== commentId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("task_comments").delete().eq("id", commentId));
         }
       },
@@ -1605,7 +1747,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ),
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             await supabase
               .from("sprints")
@@ -1632,7 +1774,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           sprints: s.sprints.map((sp) => (sp.id === sprintId ? { ...sp, ...patch } : sp)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {};
           if (patch.name !== undefined) dbPatch.name = patch.name;
           if (patch.startDate !== undefined) dbPatch.start_date = patch.startDate;
@@ -1656,7 +1798,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           sprints: nextSprints,
           tasks: s.tasks.filter((t) => t.sprintId !== sprintId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             await runRemote(() => supabase!.from("sprints").delete().eq("id", sprintId));
             if (!hasActive && nextSprints[0]) {
@@ -1678,7 +1820,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             r.id === sectionId ? { ...r, completed: next } : r
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("report_sections").update({ completed: next }).eq("id", sectionId)
           );
@@ -1695,7 +1837,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             { id, seasonYear, completed: false, maxScore: 10, ...input },
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("report_sections").insert({
               id,
@@ -1718,7 +1860,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           reportOverrides: { ...s.reportOverrides, [key]: value },
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("season_report_overrides").upsert({
               area_id: areaId,
@@ -1745,7 +1887,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.areaNotes,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("area_notes").insert({
               id,
@@ -1770,7 +1912,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             n.id === noteId ? { ...n, ...patch, updatedAt: today } : n
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
           if (patch.title !== undefined) dbPatch.title = patch.title;
           if (patch.content !== undefined) dbPatch.content = patch.content;
@@ -1785,7 +1927,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           areaNotes: s.areaNotes.filter((n) => n.id !== noteId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("area_notes").delete().eq("id", noteId));
         }
       },
@@ -1814,7 +1956,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             })),
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             const { error } = await supabase.from("meetings").insert({
               id,
@@ -1868,7 +2010,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
               : [...s.attendance, { meetingId, memberId, status }],
           };
         });
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("meeting_attendance").upsert({
               meeting_id: meetingId,
@@ -1898,7 +2040,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         if (input.pinned) {
           dispatchAutoNotification("announcement", input.title, input.content);
         }
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("announcements").insert({
               id,
@@ -1920,7 +2062,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           announcements: s.announcements.map((a) => (a.id === id ? { ...a, pinned: next } : a)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("announcements").update({ pinned: next }).eq("id", id)
           );
@@ -1941,7 +2083,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.archiveDocuments,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("archive_documents").insert({
@@ -1968,7 +2110,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             d.id === docId ? { ...d, ...patch } : d
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {};
           if (patch.title !== undefined) dbPatch.title = patch.title;
           if (patch.summary !== undefined) dbPatch.summary = patch.summary;
@@ -1988,13 +2130,17 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           archiveDocuments: s.archiveDocuments.filter((d) => d.id !== docId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("archive_documents").delete().eq("id", docId));
         }
       },
       toggleFlightCheckItem: (itemId) => {
         const item = state.flightChecklist.find((f) => f.id === itemId);
         if (!item) return;
+        const allowed =
+          canApproveInMeeting(currentUser) ||
+          Boolean(item.areaId && canManageArea(currentUser, item.areaId));
+        if (!allowed) return;
         const next = !item.checked;
         setState((s) => ({
           ...s,
@@ -2002,7 +2148,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             f.id === itemId ? { ...f, checked: next } : f
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("flight_checklist_items").update({ checked: next }).eq("id", itemId)
           );
@@ -2022,7 +2168,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             { id, seasonYear, checked: false, ...input },
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("flight_checklist_items").insert({
               id,
@@ -2046,7 +2192,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             f.seasonYear === seasonYear ? { ...f, checked: false } : f
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!
               .from("flight_checklist_items")
@@ -2071,7 +2217,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.competitionLessons,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("competition_lessons").insert({
               id,
@@ -2097,7 +2243,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             l.id === lessonId ? { ...l, ...patch } : l
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {};
           if (patch.title !== undefined) dbPatch.title = patch.title;
           if (patch.rootCause !== undefined) dbPatch.root_cause = patch.rootCause;
@@ -2119,7 +2265,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             l.id === lessonId ? { ...l, resolved: next } : l
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("competition_lessons").update({ resolved: next }).eq("id", lessonId)
           );
@@ -2132,7 +2278,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           competitionLessons: s.competitionLessons.filter((l) => l.id !== lessonId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("competition_lessons").delete().eq("id", lessonId));
         }
       },
@@ -2147,7 +2293,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.financialTransactions,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("financial_transactions").insert({
@@ -2178,7 +2324,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             t.id === txId ? { ...t, status: nextStatus } : t
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("financial_transactions").update({ status: nextStatus }).eq("id", txId)
           );
@@ -2190,7 +2336,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           financialTransactions: s.financialTransactions.filter((t) => t.id !== txId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("financial_transactions").delete().eq("id", txId));
         }
       },
@@ -2209,7 +2355,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
               : [...s.areaBudgets, input],
           };
         });
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("area_budgets").upsert({
@@ -2235,7 +2381,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.marketingCampaigns,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("marketing_campaigns").insert({
@@ -2263,7 +2409,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             c.id === id ? { ...c, status } : c
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("marketing_campaigns").update({ status }).eq("id", id)
           );
@@ -2275,7 +2421,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           marketingCampaigns: s.marketingCampaigns.filter((c) => c.id !== id),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("marketing_campaigns").delete().eq("id", id));
         }
       },
@@ -2287,7 +2433,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           teamOKRs: [{ id, ...input, progress: 0, createdAt: today }, ...s.teamOKRs],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("team_okrs").insert({
@@ -2312,7 +2458,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           teamOKRs: s.teamOKRs.map((o) => (o.id === id ? { ...o, progress: safe } : o)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("team_okrs").update({ progress: safe }).eq("id", id));
         }
       },
@@ -2322,7 +2468,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           teamOKRs: s.teamOKRs.filter((o) => o.id !== id),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("team_okrs").delete().eq("id", id));
         }
       },
@@ -2342,7 +2488,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             ...s.aircraftRevisions,
           ],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("aircraft_revisions").insert({
@@ -2374,7 +2520,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           aircraftRevisions: s.aircraftRevisions.map((r) => (r.id === id ? { ...r, status } : r)),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() =>
             supabase!.from("aircraft_revisions").update({ status }).eq("id", id)
           );
@@ -2391,12 +2537,12 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           aircraftRevisions: s.aircraftRevisions.filter((r) => r.id !== id),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(() => supabase!.from("aircraft_revisions").delete().eq("id", id));
         }
       },
       simulateSignup: (input) => {
-        if (isSupabaseConfigured) return;
+        if (!isDemoMode) return;
         const memberships: AreaMembership[] = input.areaMemberships.length
           ? input.areaMemberships
           : [{ areaId: "aerodinamica", role: "calouro" }];
@@ -2450,7 +2596,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
               : m
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             await runRemote(() =>
               supabase!
@@ -2496,7 +2642,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           areaFeatureRequests: [created, ...s.areaFeatureRequests],
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () =>
               supabase!.from("area_feature_requests").insert({
@@ -2533,7 +2679,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
             r.id === requestId ? { ...r, ...sanitizedPatch } : r
           ),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           const dbPatch: Record<string, unknown> = {
             updated_at: new Date().toISOString(),
           };
@@ -2556,7 +2702,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ...s,
           areaFeatureRequests: s.areaFeatureRequests.filter((r) => r.id !== requestId),
         }));
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () => supabase!.from("area_feature_requests").delete().eq("id", requestId),
             "Pedido removido."
@@ -2564,7 +2710,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         }
       },
       allocateGhostToMember: (ghostId, memberId) => {
-        if (!canApproveAccounts(currentUser) || isGhostMemberId(memberId)) return;
+        if (isDemoMode || !canApproveAccounts(currentUser) || isGhostMemberId(memberId)) return;
         const ghost = GHOST_TEAM_ROSTER.find((g) => g.id === ghostId);
         const target = state.members.find((m) => m.id === memberId && !m.isGhost);
         if (!ghost || !target) return;
@@ -2643,7 +2789,7 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
           ),
         }));
 
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void (async () => {
             await runRemote(() =>
               supabase!
@@ -2691,13 +2837,13 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         }
       },
       unallocateGhost: (ghostId) => {
-        if (!canApproveAccounts(currentUser)) return;
+        if (isDemoMode || !canApproveAccounts(currentUser)) return;
         setState((s) => {
           const next = { ...s.ghostAllocations };
           delete next[ghostId];
           return { ...s, ghostAllocations: next };
         });
-        if (isSupabaseConfigured && supabase) {
+        if (canSyncRemote && supabase) {
           void runRemote(
             () => supabase!.from("ghost_allocations").delete().eq("ghost_id", ghostId),
             "Vínculo de fantasma removido."
@@ -2708,7 +2854,16 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
     [
       effectiveState,
       state,
+      setState,
       currentUser,
+      isDemoMode,
+      canSyncRemote,
+      enterDemoMode,
+      exitDemoMode,
+      areas,
+      technicalAreas,
+      corporateAreas,
+      resolveAreaMeta,
       ghostMembersEnabled,
       setGhostMembersEnabled,
       toggleGhostMembers,

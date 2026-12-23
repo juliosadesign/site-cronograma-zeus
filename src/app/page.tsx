@@ -60,10 +60,13 @@ export default function HomePage() {
   const tourOpen = manualTourOpen ?? !tourDone;
 
   useEffect(() => {
-    setActiveTab(readTabFromUrl());
+    const timer = window.setTimeout(() => setActiveTab(readTabFromUrl()), 0);
     const onPopState = () => setActiveTab(readTabFromUrl());
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", onPopState);
+    };
   }, []);
 
   useEffect(() => {

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { CalendarCheck, Camera, CheckCheck, Clock, ListChecks, MapPin, Plus, Save, Trash2, X } from "lucide-react";
 import {
   computeAttendanceStats,
-  getAreaName,
   getMemberAreaRole,
   isMemberAssignedToTask,
   isTopLeadership,
@@ -49,7 +48,7 @@ export function MemberProfileModal({
   memberId: string | null;
   onClose: () => void;
 }) {
-  const { state, currentUser, updateMemberProfile, updateMemberLabSlots } = useZeus();
+  const { state, currentUser, getAreaMeta, updateMemberProfile, updateMemberLabSlots } = useZeus();
   const member = state.members.find((m) => m.id === memberId) ?? null;
 
   const [editing, setEditing] = useState(false);
@@ -383,7 +382,7 @@ export function MemberProfileModal({
                     <div className="min-w-0">
                       <div className="font-medium">{t.title}</div>
                       <div className="text-[11px] text-[var(--ink-subtle)]">
-                        {sp?.name ?? "Sprint"} · {getAreaName(t.areaId)}
+                        {sp?.name ?? "Sprint"} · {getAreaMeta(t.areaId).name}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Edit3, Lock, MessageSquarePlus, Plus, Save, Sparkles, Trash2 } from "lucide-react";
-import { canManageArea, getAreaCardStyle, getAreaMeta, isTopLeadership } from "@/lib/domain";
+import { canManageArea, getAreaCardStyle, isTopLeadership } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { FeatureRequestPriority, FeatureRequestStatus } from "@/lib/types";
 
@@ -44,6 +44,7 @@ export function AreaFeatureRequestsPanel({ areaId }: { areaId: string }) {
   const {
     state,
     currentUser,
+    getAreaMeta,
     addAreaFeatureRequest,
     updateAreaFeatureRequest,
     deleteAreaFeatureRequest,

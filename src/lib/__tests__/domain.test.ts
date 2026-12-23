@@ -18,6 +18,8 @@ import {
   computeReportPercentage,
   computeTeamReportPercentage,
   CORPORATE_AREAS,
+  DEFAULT_COMPETITION_DATES,
+  DEMO_AREAS,
   doesDateRangeOverlap,
   evaluateScheduleHealth,
   formatIsoToBr,
@@ -33,9 +35,12 @@ import {
   isWithinLabSlots,
   parseFlexibleDateInput,
   projectTeamProgressAt,
+  resolveCompetitionDateForSeason,
   TECHNICAL_AREAS,
+  toSafeExternalUrl,
   ZEUS_AREAS,
 } from "../domain.ts";
+import { DEMO_ZEUS_STATE } from "../demo-seed.ts";
 import {
   applyGhostMembersOverlay,
   doesTaskCitationMatchGhost,
@@ -452,7 +457,7 @@ assert.equal(
   false
 );
 
-// Teams imported tasks must move off Júlio onto cited/area ghost members and score them
+// Teams imported tasks must move off Júlio onto cited/area ghost members
 const importedOverlayState = applyGhostMembersOverlay(
   {
     ...baseOverlayState,
@@ -552,5 +557,66 @@ assert.equal(
   1,
   "Júlio deve ficar apenas com a tarefa imp-julio-mkt que realmente cita Júlio"
 );
+
+// Season competition date resolution
+assert.equal(
+  resolveCompetitionDateForSeason("2027-10-28", DEMO_ZEUS_STATE.calendarEvents, 2026),
+  "2026-10-29",
+  "Temporada 2026 deve resolver data de 2026 mesmo com competitionDate global em 2027"
+);
+assert.equal(
+  resolveCompetitionDateForSeason("2026-10-29", [], 2027),
+  DEFAULT_COMPETITION_DATES[2027],
+  "Sem evento explícito em 2027, deve usar data padrão de 2027"
+);
+
+// External URL sanitization
+assert.equal(toSafeExternalUrl("https://aerozeus.vercel.app"), "https://aerozeus.vercel.app/");
+assert.equal(toSafeExternalUrl("http://example.com/a"), "http://example.com/a");
+assert.equal(toSafeExternalUrl("javascript:alert(1)"), undefined);
+assert.equal(toSafeExternalUrl("data:text/html,<script>alert(1)</script>"), undefined);
+
+// Public Demo anonymization & anti-leakage checks
+const demoStateJson = JSON.stringify(DEMO_ZEUS_STATE).toLowerCase();
+const demoAreasJson = JSON.stringify(DEMO_AREAS).toLowerCase();
+
+assert.equal(DEMO_AREAS.length, 11, "DEMO_AREAS deve ter 11 divisões");
+for (const realArea of ZEUS_AREAS) {
+  assert.ok(
+    !DEMO_AREAS.some((d) => d.name.toLowerCase() === realArea.name.toLowerCase()),
+    `Nome de área real não deve aparecer em DEMO_AREAS: ${realArea.name}`
+  );
+  assert.ok(
+    !DEMO_AREAS.some((d) => d.shortCode.toLowerCase() === realArea.shortCode.toLowerCase()),
+    `Sigla de área real não deve aparecer em DEMO_AREAS: ${realArea.shortCode}`
+  );
+}
+
+for (const forbiddenToken of ["uema", "equipezeusma", "julio", "júlio", "maranhão", "maranhao", "arasto pasasita"]) {
+  assert.ok(
+    !demoStateJson.includes(forbiddenToken),
+    `Token real/typo não deve vazar em DEMO_ZEUS_STATE: ${forbiddenToken}`
+  );
+  assert.ok(
+    !demoAreasJson.includes(forbiddenToken),
+    `Token real não deve vazar em DEMO_AREAS: ${forbiddenToken}`
+  );
+}
+
+for (const ghost of GHOST_TEAM_ROSTER) {
+  const firstToken = ghost.fullName.split(/\s+/)[0].toLowerCase();
+  assert.ok(
+    !demoStateJson.includes(ghost.fullName.toLowerCase()),
+    `Nome real de membro não deve vazar no Modo Demo: ${ghost.fullName}`
+  );
+  const memberNameMatches = DEMO_ZEUS_STATE.members.some((m) =>
+    m.fullName.toLowerCase().split(/[^a-zà-ÿ]+/).includes(firstToken)
+  );
+  assert.equal(
+    memberNameMatches,
+    false,
+    `Primeiro nome de membro real não deve aparecer em membros do Demo: ${firstToken}`
+  );
+}
 
 console.log("All Zeus domain & RBAC tests passed!");
