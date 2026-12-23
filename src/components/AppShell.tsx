@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Archive,
@@ -42,6 +41,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { useZeus } from "@/lib/store";
 import type { SeasonYear } from "@/lib/types";
 import { MemberAvatar } from "./MemberAvatar";
+import { ZeusLogo } from "./ZeusLogo";
 
 export type NavTab =
   | "dashboard"
@@ -245,15 +245,10 @@ export function AppShell({
       >
         <div className="h-12 px-3 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
           <div className={`flex items-center gap-2 min-w-0 ${collapsed ? "mx-auto" : ""}`}>
-            <Image
-              src="/zeus-logo.png"
-              alt="Zeus AeroDesign"
-              width={948}
-              height={496}
+            <ZeusLogo
+              size={collapsed ? "sm" : "md"}
               priority
-              className={`object-contain invert dark:invert-0 select-none shrink-0 ${
-                collapsed ? "h-5 w-auto" : "h-6 w-auto"
-              }`}
+              className={collapsed ? "h-5 w-auto" : "h-6 w-auto"}
             />
             {!collapsed && (
               <span className="font-mono text-[10px] text-[var(--ink-subtle)] tracking-wider truncate">
@@ -464,14 +459,7 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-10">
         <header className="sticky top-0 z-20 h-12 border-b border-[var(--hairline)] bg-[var(--canvas)]/88 backdrop-blur-md px-4 md:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 md:hidden">
-            <Image
-              src="/zeus-logo.png"
-              alt="Zeus AeroDesign"
-              width={948}
-              height={496}
-              priority
-              className="h-5 w-auto object-contain invert dark:invert-0 select-none"
-            />
+            <ZeusLogo size="sm" priority className="h-5 w-auto" />
           </div>
 
           <div className="flex items-center gap-3 text-xs text-[var(--ink-subtle)]">
@@ -592,7 +580,7 @@ export function AppShell({
                       onTabChange("dashboard");
                     }
                   }}
-                  className="h-7 max-w-[140px] sm:max-w-[200px] rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink)] focus:outline-none"
+                  className="h-7 max-w-[140px] sm:max-w-[200px] truncate whitespace-nowrap rounded-md border border-[var(--hairline)] bg-[var(--surface-1)] px-2 text-xs text-[var(--ink)] focus:outline-none"
                 >
                   {approvedMembers
                     .filter((m) => !m.isGhost)

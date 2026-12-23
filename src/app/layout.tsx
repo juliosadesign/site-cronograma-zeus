@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ZeusProvider } from "@/lib/store";
+import { ChristmasThemeOverlay } from "@/components/ChristmasThemeOverlay";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
@@ -50,6 +51,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full bg-[var(--canvas)] text-[var(--ink)]">
+        <ChristmasThemeOverlay />
         <ZeusProvider>{children}</ZeusProvider>
       </body>
     </html>

@@ -1074,3 +1074,7 @@ export function computeConceptVoteTally(
   }
   return tally;
 }
+
+export function isChristmasSeason(date: Date = new Date()): boolean {
+  return date.getMonth() === 11 && date.getDate() <= 27;
+}

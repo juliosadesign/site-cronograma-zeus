@@ -1,13 +1,15 @@
 "use client";
 
-import Image from "next/image";
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { Clock, LogOut, PlayCircle, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
-import { AREA_ROLE_META, getAreaMeta, ZEUS_AREAS } from "@/lib/domain";
+import { AREA_ROLE_META, getAreaMeta, isChristmasSeason, ZEUS_AREAS } from "@/lib/domain";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { useZeus } from "@/lib/store";
 import type { AreaMembership, AreaRole, Role } from "@/lib/types";
+import { ZeusLogo } from "./ZeusLogo";
 import { ZeusParticleBackdrop } from "./ZeusParticleBackdrop";
+
+const noopSubscribe = () => () => {};
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const {
@@ -38,6 +40,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const [localMsg, setLocalMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const christmasActive = useSyncExternalStore(
+    noopSubscribe,
+    () => isChristmasSeason(),
+    () => false
+  );
 
   if (isDemoMode || !isSupabaseConfigured || !supabase) {
     return <>{children}</>;
@@ -47,13 +54,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] text-[var(--ink)]">
         <div className="flex flex-col items-center gap-3 text-sm text-[var(--ink-subtle)]">
-          <Image
-            src="/zeus-logo.png"
-            alt="Zeus AeroDesign"
-            width={948}
-            height={496}
+          <ZeusLogo
+            size="lg"
             priority
-            className="h-10 w-auto object-contain invert dark:invert-0 animate-pulse"
+            className="h-10 w-auto animate-pulse"
           />
           <span>Conectando à Equipe Zeus AeroDesign...</span>
         </div>
@@ -131,16 +135,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--ink-subtle)]">
                 UEMA · SAE Brasil
               </span>
-              <span className="font-mono text-[10px] text-[var(--ink-subtle)]">2026</span>
+              <span className="font-mono text-[10px] text-[var(--ink-subtle)]">
+                {christmasActive ? "2026 · Feliz Natal" : "2026"}
+              </span>
             </div>
-            <Image
-              src="/zeus-logo.png"
-              alt="Zeus AeroDesign"
-              width={948}
-              height={496}
-              priority
-              className="h-12 w-auto object-contain invert dark:invert-0 select-none"
-            />
+            <ZeusLogo size="lg" priority className="h-12 w-auto" />
             <p className="text-xs text-[var(--ink-muted)]">
               Painel operacional de engenharia e entregas.
             </p>

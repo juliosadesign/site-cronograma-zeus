@@ -11,7 +11,6 @@ interface Particle {
   vy: number;
   size: number;
   alpha: number;
-  tint: "primary" | "cyan" | "amber";
   phase: number;
 }
 
@@ -37,7 +36,7 @@ export function ZeusParticleBackdrop() {
       x: -9999,
       y: -9999,
       active: false,
-      radius: 155,
+      radius: 115,
     };
 
     const buildParticles = () => {
@@ -63,8 +62,8 @@ export function ZeusParticleBackdrop() {
         targetW = targetH * imgRatio;
       }
 
-      const sampleW = Math.max(180, Math.min(340, Math.round(targetW / 3)));
-      const sampleH = Math.max(90, Math.round(sampleW / imgRatio));
+      const sampleW = Math.max(220, Math.min(440, Math.round(targetW / 2.2)));
+      const sampleH = Math.max(110, Math.round(sampleW / imgRatio));
       const off = document.createElement("canvas");
       off.width = sampleW;
       off.height = sampleH;
@@ -75,7 +74,7 @@ export function ZeusParticleBackdrop() {
       offCtx.drawImage(logoImg, 0, 0, sampleW, sampleH);
       const { data } = offCtx.getImageData(0, 0, sampleW, sampleH);
 
-      const gap = width < 640 ? 4 : 3;
+      const gap = 2;
       const candidates: Array<{ nx: number; ny: number; alpha: number }> = [];
       for (let y = 0; y < sampleH; y += gap) {
         for (let x = 0; x < sampleW; x += gap) {
@@ -91,7 +90,7 @@ export function ZeusParticleBackdrop() {
         }
       }
 
-      const maxParticles = width < 640 ? 950 : 2100;
+      const maxParticles = width < 640 ? 2000 : 4800;
       const stride = Math.max(1, Math.ceil(candidates.length / maxParticles));
       const offsetX = (width - targetW) / 2;
       const offsetY = (height - targetH) / 2;
@@ -101,19 +100,15 @@ export function ZeusParticleBackdrop() {
         const c = candidates[i];
         const ox = offsetX + c.nx * targetW;
         const oy = offsetY + c.ny * targetH;
-        const r = Math.random();
-        const tint: Particle["tint"] =
-          r < 0.72 ? "primary" : r < 0.9 ? "cyan" : "amber";
         next.push({
           ox,
           oy,
-          x: reducedMotion ? ox : ox + (Math.random() - 0.5) * 32,
-          y: reducedMotion ? oy : oy + (Math.random() - 0.5) * 32,
+          x: reducedMotion ? ox : ox + (Math.random() - 0.5) * 18,
+          y: reducedMotion ? oy : oy + (Math.random() - 0.5) * 18,
           vx: 0,
           vy: 0,
-          size: width < 640 ? 1.5 + Math.random() * 1.1 : 1.7 + Math.random() * 1.35,
-          alpha: (0.42 + c.alpha * 0.5) * (0.72 + Math.random() * 0.28),
-          tint,
+          size: width < 640 ? 1.0 + Math.random() * 0.7 : 1.15 + Math.random() * 0.75,
+          alpha: (0.5 + c.alpha * 0.45) * (0.78 + Math.random() * 0.22),
           phase: Math.random() * Math.PI * 2,
         });
       }
@@ -125,22 +120,22 @@ export function ZeusParticleBackdrop() {
       const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle atmospheric glow behind the particle silhouette
+      // Subtle neutral atmospheric glow behind the particle silhouette
       const glow = ctx.createRadialGradient(
         width * 0.5,
         height * 0.5,
         Math.min(width, height) * 0.05,
         width * 0.5,
         height * 0.5,
-        Math.min(width, height) * 0.52
+        Math.min(width, height) * 0.5
       );
       if (isDark) {
-        glow.addColorStop(0, "rgba(56, 189, 248, 0.10)");
-        glow.addColorStop(0.55, "rgba(245, 158, 11, 0.035)");
+        glow.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+        glow.addColorStop(0.55, "rgba(255, 255, 255, 0.02)");
         glow.addColorStop(1, "rgba(0, 0, 0, 0)");
       } else {
-        glow.addColorStop(0, "rgba(37, 99, 235, 0.09)");
-        glow.addColorStop(0.55, "rgba(217, 119, 6, 0.03)");
+        glow.addColorStop(0, "rgba(15, 23, 42, 0.06)");
+        glow.addColorStop(0.55, "rgba(15, 23, 42, 0.02)");
         glow.addColorStop(1, "rgba(255, 255, 255, 0)");
       }
       ctx.fillStyle = glow;
@@ -148,68 +143,46 @@ export function ZeusParticleBackdrop() {
 
       const t = timeMs * 0.0012;
       const rSq = pointer.radius * pointer.radius;
+      const baseRgb = isDark ? "255, 255, 255" : "15, 23, 42";
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
         if (!reducedMotion) {
-          const driftX = Math.sin(t + p.phase) * 1.6;
-          const driftY = Math.cos(t * 0.85 + p.phase) * 1.6;
+          const driftX = Math.sin(t + p.phase) * 1.0;
+          const driftY = Math.cos(t * 0.85 + p.phase) * 1.0;
           const tx = p.ox + driftX;
           const ty = p.oy + driftY;
 
           // Spring pull back to logo silhouette
-          p.vx += (tx - p.x) * 0.045;
-          p.vy += (ty - p.y) * 0.045;
+          p.vx += (tx - p.x) * 0.068;
+          p.vy += (ty - p.y) * 0.068;
 
-          // Mouse repulsion / dispersion
+          // Controlled mouse repulsion / dispersion
           if (pointer.active) {
             const dx = p.x - pointer.x;
             const dy = p.y - pointer.y;
             const distSq = dx * dx + dy * dy;
             if (distSq < rSq && distSq > 0.01) {
               const dist = Math.sqrt(distSq);
-              const force = (1 - dist / pointer.radius);
-              const push = force * force * 14.5;
+              const force = 1 - dist / pointer.radius;
+              const push = force * force * 6.8;
               const nx = dx / dist;
               const ny = dy / dist;
-              // Radial scatter + slight swirl so it feels airy/aerodynamic
-              p.vx += nx * push - ny * push * 0.16;
-              p.vy += ny * push + nx * push * 0.16;
+              p.vx += nx * push - ny * push * 0.08;
+              p.vy += ny * push + nx * push * 0.08;
             }
           }
 
-          p.vx *= 0.84;
-          p.vy *= 0.84;
+          p.vx *= 0.82;
+          p.vy *= 0.82;
           p.x += p.vx;
           p.y += p.vy;
         }
 
-        const disp = Math.hypot(p.x - p.ox, p.y - p.oy);
-        const boost = Math.min(1, disp / 90);
-        const alpha = Math.min(1, p.alpha + boost * 0.25);
-
-        if (isDark) {
-          if (p.tint === "amber" || boost > 0.55) {
-            ctx.fillStyle = `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
-          } else if (p.tint === "cyan" || boost > 0.22) {
-            ctx.fillStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
-          }
-        } else {
-          if (p.tint === "amber" || boost > 0.55) {
-            ctx.fillStyle = `rgba(217, 119, 6, ${(alpha * 0.85).toFixed(3)})`;
-          } else if (p.tint === "cyan" || boost > 0.22) {
-            ctx.fillStyle = `rgba(2, 132, 199, ${(alpha * 0.85).toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(15, 23, 42, ${(alpha * 0.72).toFixed(3)})`;
-          }
-        }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size + boost * 0.75, 0, Math.PI * 2);
-        ctx.fill();
+        const alpha = isDark ? p.alpha : p.alpha * 0.78;
+        ctx.fillStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
       }
 
       if (!reducedMotion) {

@@ -30,6 +30,7 @@ import {
   getMemberLabStatus,
   getReportOverride,
   getReportOverrideKey,
+  isChristmasSeason,
   isDateInPeriod,
   isMemberAssignedToTask,
   isWithinLabSlots,
@@ -618,5 +619,11 @@ for (const ghost of GHOST_TEAM_ROSTER) {
     `Primeiro nome de membro real não deve aparecer em membros do Demo: ${firstToken}`
   );
 }
+
+// Automatic Christmas season window (through Dec 27)
+assert.equal(isChristmasSeason(new Date(2026, 11, 23)), true);
+assert.equal(isChristmasSeason(new Date(2026, 11, 27)), true);
+assert.equal(isChristmasSeason(new Date(2026, 11, 28)), false);
+assert.equal(isChristmasSeason(new Date(2027, 0, 1)), false);
 
 console.log("All Zeus domain & RBAC tests passed!");
