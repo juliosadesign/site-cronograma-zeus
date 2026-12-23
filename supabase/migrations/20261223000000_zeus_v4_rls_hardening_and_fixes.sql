@@ -23,9 +23,20 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_is_top boolean := private.is_top_leadership();
-  v_is_dir boolean := private.is_area_director(OLD.area_id);
+  v_jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+  v_pg_role text := coalesce(current_setting('role', true), '');
+  v_is_top boolean;
+  v_is_dir boolean;
 BEGIN
+  -- Permitir manutenção administrativa via SQL Editor / Table Editor / service_role
+  IF v_jwt_role = 'service_role'
+     OR ((SELECT auth.uid()) IS NULL AND v_pg_role IN ('', 'none', 'postgres', 'supabase_admin', 'service_role'))
+  THEN
+    RETURN NEW;
+  END IF;
+
+  v_is_top := private.is_top_leadership();
+  v_is_dir := private.is_area_director(OLD.area_id);
   -- Mudança de área exige ser diretor na área antiga E na nova (ou liderança)
   IF NEW.area_id IS DISTINCT FROM OLD.area_id THEN
     IF NOT (v_is_top OR (v_is_dir AND private.is_area_director(NEW.area_id))) THEN
@@ -186,7 +197,17 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+  v_pg_role text := coalesce(current_setting('role', true), '');
 BEGIN
+  -- Permitir manutenção administrativa via SQL Editor / Table Editor / service_role
+  IF v_jwt_role = 'service_role'
+     OR ((SELECT auth.uid()) IS NULL AND v_pg_role IN ('', 'none', 'postgres', 'supabase_admin', 'service_role'))
+  THEN
+    RETURN NEW;
+  END IF;
+
   IF NOT private.is_top_leadership() THEN
     IF NEW.status IS DISTINCT FROM OLD.status
        OR NEW.dev_notes IS DISTINCT FROM OLD.dev_notes
