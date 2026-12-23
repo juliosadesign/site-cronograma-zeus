@@ -81,10 +81,10 @@ export function ZeusLogo({
 
   const hatClasses =
     size === "lg"
-      ? "-top-[38%] left-[47%] -translate-x-1/2 h-[68%] rotate-[6deg]"
+      ? "-top-[32%] left-[48%] -translate-x-1/2 h-[66%] rotate-[6deg]"
       : size === "sm"
-      ? "-top-[40%] left-[47%] -translate-x-1/2 h-[74%] rotate-[6deg]"
-      : "-top-[38%] left-[47%] -translate-x-1/2 h-[70%] rotate-[6deg]";
+      ? "-top-[36%] left-[48%] -translate-x-1/2 h-[72%] rotate-[6deg]"
+      : "-top-[34%] left-[48%] -translate-x-1/2 h-[68%] rotate-[6deg]";
 
   return (
     <span className="relative inline-flex items-center overflow-visible shrink-0 leading-none">
