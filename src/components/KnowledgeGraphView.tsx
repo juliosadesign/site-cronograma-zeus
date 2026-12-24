@@ -206,7 +206,7 @@ export function KnowledgeGraphView() {
             Grafo de Conexões · Constelação Obsidian
           </h1>
           <p className="text-xs text-[var(--ink-subtle)]">
-            Cada uma das 11 áreas com sua cor própria. Tracejado vermelho indica bloqueios ativos entre áreas; arraste os nós para reorganizar.
+            Cada uma das {areas.length} áreas com sua cor própria. Tracejado vermelho indica bloqueios ativos entre áreas; arraste os nós para reorganizar.
           </p>
         </div>
 

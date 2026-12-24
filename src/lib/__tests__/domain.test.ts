@@ -46,17 +46,18 @@ import {
   applyGhostMembersOverlay,
   doesTaskCitationMatchGhost,
   getUnallocatedGhosts,
-  GHOST_TEAM_ROSTER,
+  GHOST_TEAM_ROSTER_2026,
+  GHOST_TEAM_ROSTER_2027,
   isGhostMemberId,
 } from "../ghost-members.ts";
 import type { FinancialTransaction, Member, MeetingAttendance, ReportSection, SprintTask, ZeusState } from "../types.ts";
 
-assert.equal(ZEUS_AREAS.length, 11, "Deve conter exatamente 11 áreas da Zeus AeroDesign");
-assert.equal(TECHNICAL_AREAS.length, 8, "Devem existir 8 áreas técnicas");
+assert.equal(ZEUS_AREAS.length, 13, "Deve conter exatamente 13 áreas da Zeus AeroDesign (10 técnicas + 3 corporativas)");
+assert.equal(TECHNICAL_AREAS.length, 10, "Devem existir 10 áreas técnicas (inclui ADIP e Manufatura)");
 assert.equal(CORPORATE_AREAS.length, 3, "Devem existir 3 áreas corporativas (MKT, GEST, FIN)");
 
 const uniqueColors = new Set(ZEUS_AREAS.map((a) => a.colorHex));
-assert.equal(uniqueColors.size, 11, "Cada uma das 11 áreas deve possuir uma cor única");
+assert.equal(uniqueColors.size, 13, "Cada uma das 13 áreas deve possuir uma cor única");
 assert.equal(getAreaMeta("financeiro").colorHex, "#a3e635");
 
 const dev: Member = {
@@ -436,8 +437,8 @@ assert.equal(
   "Shell deve vincular a Richeldson em Desempenho"
 );
 
-const wemersonDef = GHOST_TEAM_ROSTER.find((g) => g.id === "ghost-wemerson")!;
-const mateusDef = GHOST_TEAM_ROSTER.find((g) => g.id === "ghost-mateus")!;
+const wemersonDef = GHOST_TEAM_ROSTER_2026.find((g) => g.id === "ghost-wemerson")!;
+const mateusDef = GHOST_TEAM_ROSTER_2026.find((g) => g.id === "ghost-mateus")!;
 assert.equal(doesTaskCitationMatchGhost(baseOverlayState.tasks[0], wemersonDef), true);
 assert.equal(doesTaskCitationMatchGhost(baseOverlayState.tasks[0], mateusDef), false);
 assert.equal(doesTaskCitationMatchGhost(baseOverlayState.tasks[1], mateusDef), true);
@@ -452,11 +453,44 @@ assert.equal(
   "Fantasma alocado a membro real não deve aparecer duplicado como fantasma"
 );
 assert.equal(
-  getUnallocatedGhosts(baseOverlayState.members, { "ghost-anna-clara": dev.id }).some(
+  getUnallocatedGhosts(baseOverlayState.members, { "ghost-anna-clara": dev.id }, 2026).some(
     (g) => g.id === "ghost-anna-clara"
   ),
   false
 );
+
+// 2027 Organograma assertions (Raisa removed, Marketing & Estruturas without directors)
+const overlay2027 = applyGhostMembersOverlay({ ...baseOverlayState, activeSeason: 2027 }, true);
+assert.equal(
+  overlay2027.members.some((m) => /raisa/i.test(m.fullName)),
+  false,
+  "Raisa não deve aparecer no Organograma 2027"
+);
+assert.equal(
+  overlay2027.members.some((m) => m.directorAreaIds.includes("marketing")),
+  false,
+  "Marketing não deve ter diretor definido em 2027"
+);
+assert.equal(
+  overlay2027.members.some((m) => m.directorAreaIds.includes("estruturas")),
+  false,
+  "Estruturas não deve ter diretor definido em 2027"
+);
+const check2027Role = (id: string, expectedRole: Member["role"], expectedDirs: string[]) => {
+  const m = overlay2027.members.find((x) => x.id === id);
+  assert.ok(m, `Membro ${id} deve existir no Organograma 2027`);
+  assert.equal(m.role, expectedRole, `Patente global de ${id} em 2027`);
+  assert.deepEqual(m.directorAreaIds, expectedDirs, `Diretorias de ${id} em 2027`);
+};
+check2027Role("ghost-richeldson", "capitao", []);
+check2027Role("ghost-samuel", "cocapitao", ["estabilidade"]);
+check2027Role("ghost-danilo", "diretor", ["integracao"]);
+check2027Role("ghost-mariany", "diretor", ["aerodinamica"]);
+check2027Role("ghost-amanda", "diretor", ["adip"]);
+check2027Role("ghost-thaina", "diretor", ["desempenho"]);
+check2027Role("ghost-rodrigo", "diretor", ["cargas"]);
+check2027Role("ghost-anna-clara", "diretor", ["eletrico"]);
+check2027Role("ghost-jamerson", "diretor", ["plantas"]);
 
 // Teams imported tasks must move off Júlio onto cited/area ghost members
 const importedOverlayState = applyGhostMembersOverlay(
@@ -581,7 +615,7 @@ assert.equal(toSafeExternalUrl("data:text/html,<script>alert(1)</script>"), unde
 const demoStateJson = JSON.stringify(DEMO_ZEUS_STATE).toLowerCase();
 const demoAreasJson = JSON.stringify(DEMO_AREAS).toLowerCase();
 
-assert.equal(DEMO_AREAS.length, 11, "DEMO_AREAS deve ter 11 divisões");
+assert.equal(DEMO_AREAS.length, 13, "DEMO_AREAS deve ter 13 divisões (10 técnicas + 3 corporativas)");
 for (const realArea of ZEUS_AREAS) {
   assert.ok(
     !DEMO_AREAS.some((d) => d.name.toLowerCase() === realArea.name.toLowerCase()),
@@ -604,7 +638,7 @@ for (const forbiddenToken of ["uema", "equipezeusma", "julio", "júlio", "maranh
   );
 }
 
-for (const ghost of GHOST_TEAM_ROSTER) {
+for (const ghost of [...GHOST_TEAM_ROSTER_2026, ...GHOST_TEAM_ROSTER_2027]) {
   const firstToken = ghost.fullName.split(/\s+/)[0].toLowerCase();
   assert.ok(
     !demoStateJson.includes(ghost.fullName.toLowerCase()),

@@ -514,13 +514,13 @@ export function DashboardView({
         <AircraftBlueprint3D />
       </div>
 
-      {/* Row 2: Heatmap das 11 Áreas + Ranking de Relatórios & Donut */}
+      {/* Row 2: Heatmap das Áreas + Ranking de Relatórios & Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <section className="lg:col-span-2 zeus-card rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <Flame className="h-4 w-4 text-amber-500" />
-              Mapa de Calor das 11 Áreas
+              Mapa de Calor das {areas.length} Áreas
             </h2>
             <button
               onClick={() => onNavigate("areas")}

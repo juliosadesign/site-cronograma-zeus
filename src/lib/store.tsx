@@ -37,7 +37,8 @@ import {
   applyGhostMembersOverlay,
   buildMembershipsForGhost,
   doesTaskCitationMatchGhost,
-  GHOST_TEAM_ROSTER,
+  findGhostById,
+  getGhostRosterForSeason,
   isGhostMemberId,
   isImportedTeamsTask,
 } from "./ghost-members";
@@ -385,8 +386,8 @@ function newId(prefix: string): string {
 function emptyRemoteState(uid: string): ZeusState {
   return {
     currentUserId: uid,
-    activeSeason: 2026,
-    competitionDate: DEFAULT_COMPETITION_DATES[2026],
+    activeSeason: 2027,
+    competitionDate: DEFAULT_COMPETITION_DATES[2027],
     calendarEvents: [],
     conceptVotes: {},
     notificationConfig: {},
@@ -781,8 +782,8 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
 
       setRemoteState((prev) => ({
         currentUserId: user.id,
-        activeSeason: prev.activeSeason ?? 2026,
-        competitionDate: settingsRes.data?.competition_date ?? DEFAULT_COMPETITION_DATES[2026],
+        activeSeason: prev.activeSeason ?? 2027,
+        competitionDate: settingsRes.data?.competition_date ?? DEFAULT_COMPETITION_DATES[2027],
         conceptVotes,
         notificationConfig: nData ? loadedNotifyConfig : (prev.notificationConfig ?? {}),
         calendarEvents: (calendarRes.data ?? []).map((ev) => ({
@@ -2711,7 +2712,9 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
       },
       allocateGhostToMember: (ghostId, memberId) => {
         if (isDemoMode || !canApproveAccounts(currentUser) || isGhostMemberId(memberId)) return;
-        const ghost = GHOST_TEAM_ROSTER.find((g) => g.id === ghostId);
+        const seasonRoster = getGhostRosterForSeason(state.activeSeason);
+        const ghost =
+          seasonRoster.find((g) => g.id === ghostId) ?? findGhostById(ghostId);
         const target = state.members.find((m) => m.id === memberId && !m.isGhost);
         if (!ghost || !target) return;
 

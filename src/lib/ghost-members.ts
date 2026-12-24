@@ -8,16 +8,14 @@ export interface GhostMemberDefinition {
   role: Role;
   roleConfirmed: boolean;
   aliases: string[];
+  bio?: string;
 }
 
 /**
- * Verified Equipe Zeus 2026 roster from Microsoft Teams, "PRESENÇA 2026",
+ * Historical Equipe Zeus 2026 roster from Microsoft Teams, "PRESENÇA 2026",
  * and direct leadership confirmation (directors & area assignments).
- *
- * Unknown fields (email, bio, lab schedule, or unconfirmed personal roles) are
- * intentionally kept blank/neutral.
  */
-export const GHOST_TEAM_ROSTER: readonly GhostMemberDefinition[] = [
+export const GHOST_TEAM_ROSTER_2026: readonly GhostMemberDefinition[] = [
   // Confirmed 2026 Directors & Members per area
   {
     id: "ghost-jodson",
@@ -230,6 +228,221 @@ export const GHOST_TEAM_ROSTER: readonly GhostMemberDefinition[] = [
   },
 ];
 
+/**
+ * Official ZEUS 2027 Organograma (Raisa removed; Marketing & Estruturas without a director).
+ */
+export const GHOST_TEAM_ROSTER_2027: readonly GhostMemberDefinition[] = [
+  {
+    id: "ghost-richeldson",
+    fullName: "Richeldson Felipe de Oliveira Costa",
+    areaIds: ["gestao", "financeiro", "integracao", "desempenho", "manufatura"],
+    directorAreaIds: [],
+    role: "capitao",
+    roleConfirmed: true,
+    aliases: ["shell", "richeldson", "risheldson"],
+    bio: "Capitão · Diretor de Projeto (2027)",
+  },
+  {
+    id: "ghost-samuel",
+    fullName: "Samuel Levi Pereira dos Santos",
+    areaIds: ["estabilidade", "gestao", "financeiro", "integracao"],
+    directorAreaIds: ["estabilidade"],
+    role: "cocapitao",
+    roleConfirmed: true,
+    aliases: ["samuel levi", "samuel"],
+    bio: "Vice-Capitão · Diretor de Estabilidade e Controle (2027)",
+  },
+  {
+    id: "ghost-danilo",
+    fullName: "Danilo Silva Gonçalves",
+    areaIds: ["integracao", "estabilidade", "manufatura"],
+    directorAreaIds: ["integracao"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["danilo"],
+    bio: "Diretor de Integração / PCP (2027)",
+  },
+  {
+    id: "ghost-mariany",
+    fullName: "Mariany Pereira Gomes",
+    areaIds: ["aerodinamica", "integracao"],
+    directorAreaIds: ["aerodinamica"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["mariany"],
+    bio: "Diretora de Aerodinâmica (2027)",
+  },
+  {
+    id: "ghost-amanda",
+    fullName: "Amanda",
+    areaIds: ["adip"],
+    directorAreaIds: ["adip"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["amanda"],
+    bio: "Diretora de ADIP (2027)",
+  },
+  {
+    id: "ghost-thaina",
+    fullName: "Thainá Pâmela Nascimento Saraiva",
+    areaIds: ["desempenho", "integracao", "gestao"],
+    directorAreaIds: ["desempenho"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["thaina", "thainá", "thaína"],
+    bio: "Diretora de Desempenho · Dir. de Construção & Gestão de Pessoas (2027)",
+  },
+  {
+    id: "ghost-rodrigo",
+    fullName: "Cledson Rodrigo D' Eça Santos",
+    areaIds: ["cargas", "integracao", "manufatura"],
+    directorAreaIds: ["cargas"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["cledson", "rodrigo"],
+    bio: "Diretor de Cargas · Dir. de Construção (2027)",
+  },
+  {
+    id: "ghost-anna-clara",
+    fullName: "Anna Clara Alves",
+    areaIds: ["eletrico", "integracao"],
+    directorAreaIds: ["eletrico"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["anna clara", "anna"],
+    bio: "Diretora de Proj. Elétrico (2027)",
+  },
+  {
+    id: "ghost-jamerson",
+    fullName: "Jamerson Vinicius Sousa Santos (James)",
+    areaIds: ["plantas"],
+    directorAreaIds: ["plantas"],
+    role: "diretor",
+    roleConfirmed: true,
+    aliases: ["jamerson", "james"],
+    bio: "James · Diretor de Plantas (2027)",
+  },
+  {
+    id: "ghost-arthur",
+    fullName: "Arthur Pãozinho Neves",
+    areaIds: ["marketing", "desempenho"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["arthur"],
+  },
+  {
+    id: "ghost-allana",
+    fullName: "Allana Mirelle Marques Menezes",
+    areaIds: ["marketing", "estruturas"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["allana"],
+  },
+  {
+    id: "ghost-guilherme",
+    fullName: "Guilherme",
+    areaIds: ["aerodinamica", "eletrico"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["guilherme"],
+  },
+  {
+    id: "ghost-duarte",
+    fullName: "Pedro Lucas Duarte Furtado",
+    areaIds: ["estabilidade", "cargas", "plantas"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["pedro lucas duarte", "pedro l. duarte", "pedro duarte", "pedro lucas", "duarte", "durte"],
+  },
+  {
+    id: "ghost-laysa",
+    fullName: "Laysa",
+    areaIds: ["estruturas"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["laysa"],
+  },
+  {
+    id: "ghost-gustavo",
+    fullName: "Gustavo",
+    areaIds: ["estruturas", "plantas"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["gustavo"],
+  },
+  {
+    id: "ghost-marco",
+    fullName: "Marco",
+    areaIds: ["adip"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["marco"],
+  },
+  {
+    id: "ghost-mateus",
+    fullName: "Mateus Costa da Silva",
+    areaIds: ["adip"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["mateus"],
+  },
+  {
+    id: "ghost-jodson",
+    fullName: "Jodson Monteiro Pestana",
+    areaIds: ["adip"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["jodson"],
+  },
+  {
+    id: "ghost-max",
+    fullName: "Max Duarte Costa",
+    areaIds: ["adip", "eletrico"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["max"],
+  },
+  {
+    id: "ghost-joao-pedro",
+    fullName: "João Pedro",
+    areaIds: ["cargas", "manufatura"],
+    directorAreaIds: [],
+    role: "efetivado",
+    roleConfirmed: true,
+    aliases: ["joao pedro", "joão pedro"],
+  },
+];
+
+export const GHOST_TEAM_ROSTER: readonly GhostMemberDefinition[] = GHOST_TEAM_ROSTER_2027;
+
+export function getGhostRosterForSeason(
+  seasonYear?: number
+): readonly GhostMemberDefinition[] {
+  return seasonYear === 2026 ? GHOST_TEAM_ROSTER_2026 : GHOST_TEAM_ROSTER_2027;
+}
+
+const ALL_GHOST_ROSTER_BY_ID = new Map<string, GhostMemberDefinition>();
+for (const g of GHOST_TEAM_ROSTER_2026) {
+  ALL_GHOST_ROSTER_BY_ID.set(g.id, g);
+}
+for (const g of GHOST_TEAM_ROSTER_2027) {
+  ALL_GHOST_ROSTER_BY_ID.set(g.id, g);
+}
+
+export function findGhostById(ghostId: string): GhostMemberDefinition | undefined {
+  return ALL_GHOST_ROSTER_BY_ID.get(ghostId);
+}
+
 export function isGhostMemberId(id?: string | null): boolean {
   return Boolean(id && id.startsWith("ghost-"));
 }
@@ -247,24 +460,38 @@ function normalizeName(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+function getCanonicalName(value: string): string {
+  return normalizeName(value.replace(/\([^)]*\)/g, " "));
+}
+
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function buildSortedAliasPool(ghosts: readonly GhostMemberDefinition[]) {
-  return ghosts
-    .flatMap((ghost) =>
-      ghost.aliases.map((alias) => ({
+  const seen = new Set<string>();
+  const pool: Array<{ ghostId: string; areaIds: string[]; alias: string }> = [];
+  for (const ghost of ghosts) {
+    for (const rawAlias of ghost.aliases) {
+      const alias = normalizeName(rawAlias);
+      const key = `${ghost.id}:${alias}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push({
         ghostId: ghost.id,
         areaIds: ghost.areaIds,
-        alias: normalizeName(alias),
-      }))
-    )
-    .sort((a, b) => b.alias.length - a.alias.length);
+        alias,
+      });
+    }
+  }
+  return pool.sort((a, b) => b.alias.length - a.alias.length);
 }
 
-const ALL_SORTED_ALIASES = buildSortedAliasPool(GHOST_TEAM_ROSTER);
-const GHOST_BY_ID = new Map(GHOST_TEAM_ROSTER.map((g) => [g.id, g]));
+// Citation resolution covers both 2027 and historical 2026 imported Teams tasks
+const ALL_SORTED_ALIASES = buildSortedAliasPool([
+  ...GHOST_TEAM_ROSTER_2026,
+  ...GHOST_TEAM_ROSTER_2027,
+]);
 
 function stableHash(input: string): number {
   let hash = 0;
@@ -356,30 +583,38 @@ export function buildMembershipsForGhost(ghost: GhostMemberDefinition): AreaMemb
 
 /**
  * Lists ghost roster entries not yet allocated in `ghostAllocations` and not already
- * present by exact normalized full name among real members.
+ * present by exact normalized/canonical name among real members.
  */
 export function getUnallocatedGhosts(
   members: Member[],
-  ghostAllocations: Record<string, string>
+  ghostAllocations: Record<string, string>,
+  seasonYear: number = 2027
 ): GhostMemberDefinition[] {
-  const existingRealNames = new Set(
-    members.filter((m) => !m.isGhost).map((m) => normalizeName(m.fullName))
-  );
-  return GHOST_TEAM_ROSTER.filter(
+  const roster = getGhostRosterForSeason(seasonYear);
+  const existingRealNames = new Set<string>();
+  for (const m of members) {
+    if (m.isGhost) continue;
+    existingRealNames.add(normalizeName(m.fullName));
+    existingRealNames.add(getCanonicalName(m.fullName));
+  }
+  return roster.filter(
     (ghost) =>
-      !ghostAllocations[ghost.id] && !existingRealNames.has(normalizeName(ghost.fullName))
+      !ghostAllocations[ghost.id] &&
+      !existingRealNames.has(normalizeName(ghost.fullName)) &&
+      !existingRealNames.has(getCanonicalName(ghost.fullName))
   );
 }
 
 function buildResolvedAreaTeamIds(
+  roster: readonly GhostMemberDefinition[],
   areaId: string,
   resolveGhostToMemberId: (ghostId: string) => string | null
 ): string[] {
-  // Ordered: confirmed director(s) first, then confirmed 2026 area members
-  const directors = GHOST_TEAM_ROSTER.filter(
+  // Ordered: confirmed director(s) first, then confirmed area members
+  const directors = roster.filter(
     (g) => g.roleConfirmed && g.directorAreaIds.includes(areaId)
   );
-  const members = GHOST_TEAM_ROSTER.filter(
+  const members = roster.filter(
     (g) =>
       g.roleConfirmed &&
       !g.directorAreaIds.includes(areaId) &&
@@ -396,7 +631,7 @@ function buildResolvedAreaTeamIds(
 
 /**
  * Pure client-side overlay that:
- * 1) Injects unallocated ghost team members when Presentation Mode is ON.
+ * 1) Injects unallocated ghost team members for the active season (2027 or 2026) when Presentation Mode is ON.
  * 2) Reassigns imported Teams tasks off Júlio's placeholder assignee onto the matching
  *    ghost (or real allocated member), supporting multi-person credits (`coAssigneeIds`),
  *    "Todos" area credits, and deterministic area distribution for uncited imported tasks.
@@ -404,8 +639,10 @@ function buildResolvedAreaTeamIds(
 export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): ZeusState {
   if (!enabled) return state;
 
+  const seasonYear = state.activeSeason ?? 2027;
+  const activeRoster = getGhostRosterForSeason(seasonYear);
   const ghostAllocations = state.ghostAllocations ?? {};
-  const activeGhostDefs = getUnallocatedGhosts(state.members, ghostAllocations);
+  const activeGhostDefs = getUnallocatedGhosts(state.members, ghostAllocations, seasonYear);
   const activeGhostIds = new Set(activeGhostDefs.map((g) => g.id));
 
   const realMemberByNormalizedName = new Map<string, string>();
@@ -413,7 +650,9 @@ export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): Ze
   for (const m of state.members) {
     if (m.isGhost) continue;
     const norm = normalizeName(m.fullName);
+    const canon = getCanonicalName(m.fullName);
     realMemberByNormalizedName.set(norm, m.id);
+    realMemberByNormalizedName.set(canon, m.id);
     if (!julioRealId && /\bjulio\b/.test(norm)) {
       julioRealId = m.id;
     }
@@ -424,9 +663,11 @@ export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): Ze
     if (allocatedId && state.members.some((m) => !m.isGhost && m.id === allocatedId)) {
       return allocatedId;
     }
-    const def = GHOST_BY_ID.get(ghostId);
+    const def = ALL_GHOST_ROSTER_BY_ID.get(ghostId);
     if (def) {
-      const existingRealId = realMemberByNormalizedName.get(normalizeName(def.fullName));
+      const existingRealId =
+        realMemberByNormalizedName.get(normalizeName(def.fullName)) ??
+        realMemberByNormalizedName.get(getCanonicalName(def.fullName));
       if (existingRealId) return existingRealId;
     }
     if (activeGhostIds.has(ghostId)) return ghostId;
@@ -445,10 +686,11 @@ export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): Ze
       areaIds: areaMemberships.map((m) => m.areaId),
       directorAreaIds: [...ghost.directorAreaIds],
       areaMemberships,
+      bio: ghost.bio,
       inLabNow: false,
       isGhost: true,
       roleConfirmed: ghost.roleConfirmed,
-      createdAt: "2026-01-01T00:00:00.000Z",
+      createdAt: `${seasonYear}-01-01T00:00:00.000Z`,
     };
   });
 
@@ -479,7 +721,9 @@ export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): Ze
       };
     }
 
-    const areaTeamIds = buildResolvedAreaTeamIds(task.areaId, resolveGhostToMemberId);
+    // Use 2026 historical team for imported 2026 Teams tasks when uncited
+    const teamRoster = imported ? GHOST_TEAM_ROSTER_2026 : activeRoster;
+    const areaTeamIds = buildResolvedAreaTeamIds(teamRoster, task.areaId, resolveGhostToMemberId);
     if (mentionsAllTeam && areaTeamIds.length > 0) {
       return {
         ...task,
@@ -488,8 +732,6 @@ export function applyGhostMembersOverlay(state: ZeusState, enabled: boolean): Ze
       };
     }
 
-    // Imported Teams tasks without explicit person citations should still leave Júlio's
-    // placeholder ID and be distributed across that area's confirmed 2026 team.
     if (imported && areaTeamIds.length > 0) {
       const picked = areaTeamIds[stableHash(task.id || task.title) % areaTeamIds.length];
       return {

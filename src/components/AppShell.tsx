@@ -24,7 +24,6 @@ import {
   Network,
   PanelLeftClose,
   PanelLeftOpen,
-  Rocket,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -124,20 +123,18 @@ export function AppShell({
     getSidebarSnapshot,
     () => false
   );
-  const [show2027Modal, setShow2027Modal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (!show2027Modal && !mobileMenuOpen) return;
+    if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setShow2027Modal(false);
         setMobileMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [show2027Modal, mobileMenuOpen]);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -474,13 +471,7 @@ export function AppShell({
                   <button
                     key={yr}
                     type="button"
-                    onClick={() => {
-                      if (yr === 2027) {
-                        setShow2027Modal(true);
-                      } else {
-                        setActiveSeason(2026);
-                      }
-                    }}
+                    onClick={() => setActiveSeason(yr)}
                     className={`rounded px-2 py-0.5 font-medium transition-colors ${
                       active
                         ? "bg-[var(--surface-1)] text-[var(--ink)] shadow-2xs"
@@ -822,77 +813,6 @@ export function AppShell({
                   >
                     {isDemoMode ? <LogIn className="h-3 w-3" /> : <LogOut className="h-3 w-3" />}
                     {isDemoMode ? "Login" : "Sair"}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 2027: EM BREVE NOVIDADES */}
-      {show2027Modal && (
-        <div
-          onClick={() => setShow2027Modal(false)}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="ZEUS 2027 Em breve novidades"
-            className="w-full max-w-md zeus-card zeus-tour-card rounded-2xl border-[1.5px] border-amber-500/50 bg-[var(--surface-1)] shadow-2xl overflow-hidden"
-          >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--hairline)] bg-amber-500/10">
-              <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-amber-300">
-                <Rocket className="h-4 w-4 text-amber-400" />
-                ZEUS 2027 · PRÓXIMA TEMPORADA
-              </div>
-              <button
-                type="button"
-                onClick={() => setShow2027Modal(false)}
-                aria-label="Fechar aviso de 2027"
-                className="h-7 w-7 rounded-md border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div className="p-6 text-center space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-[11px] font-mono font-bold tracking-wide text-amber-300">
-                LISTA DE MEMBROS AINDA PARA ATUALIZAR
-              </div>
-              <h2 className="text-xl font-bold tracking-tight text-[var(--ink)]">
-                EM BREVE NOVIDADES
-              </h2>
-              <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                Todos os dados atuais da equipe e do cronograma permanecem organizados no ciclo{" "}
-                <strong>ZEUS 2026</strong>. Como alguns membros encerram ciclo e novos integrantes
-                vão compor a equipe para 2027, a nova lista oficial de membros e metas da próxima
-                temporada ainda será atualizada aqui.
-              </p>
-
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSeason(2026);
-                    setShow2027Modal(false);
-                  }}
-                  className="w-full sm:w-auto zeus-btn rounded-md bg-blue-600 hover:bg-blue-500 px-4 py-2 text-xs font-semibold text-white"
-                >
-                  Continuar em ZEUS 2026
-                </button>
-                {canApproveAccounts(currentUser) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveSeason(2027);
-                      setShow2027Modal(false);
-                    }}
-                    className="w-full sm:w-auto rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-2)] px-3 py-2 text-[11px] text-[var(--ink-subtle)] hover:text-[var(--ink)]"
-                  >
-                    Abrir rascunho 2027 (Liderança)
                   </button>
                 )}
               </div>

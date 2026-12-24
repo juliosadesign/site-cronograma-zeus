@@ -21,13 +21,14 @@ import {
   computeReportPercentage,
   computeTeamReportPercentage,
   getAreaCardStyle,
+  getMemberAreaRole,
   getReportOverride,
   toSafeExternalUrl,
 } from "@/lib/domain";
 import { useZeus } from "@/lib/store";
 import type { NavTab } from "./AppShell";
 import { AreaFeatureRequestsPanel } from "./AreaFeatureRequestsPanel";
-import { AreaChip, RoleBadge } from "./Badge";
+import { AreaChip, AreaRoleBadge, RoleBadge } from "./Badge";
 import { GaugeRing } from "./Charts";
 import { ExpandableDetails } from "./ExpandableDetails";
 import { MemberAvatar } from "./MemberAvatar";
@@ -219,8 +220,8 @@ export function AreasView({
         </div>
       )}
 
-      {/* 8 Technical Areas Grid Selector */}
-      <div data-tour="areas-grid" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      {/* Technical Areas Grid Selector */}
+      <div data-tour="areas-grid" className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         {technicalAreas.map((a) => {
           const active = a.id === area.id;
           const aOverride = getReportOverride(state.reportOverrides, state.activeSeason, a.id);
@@ -497,22 +498,50 @@ export function AreasView({
           )}
 
           <div className="pt-2 border-t border-[var(--hairline)]">
-            <div className="text-[11px] font-medium text-[var(--ink-subtle)] mb-2">
-              Membros em {area.name} ({areaMembers.length})
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="text-[11px] font-medium text-[var(--ink-subtle)]">
+                Membros em {area.name} ({areaMembers.length})
+              </div>
+              {!areaMembers.some((m) => getMemberAreaRole(m, area.id) === "diretor") && (
+                <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                  Sem diretor definido
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {areaMembers.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  onClick={() => onOpenProfile(m.id)}
-                  className="inline-flex items-center gap-2 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] hover:border-[var(--hairline-strong)] px-2 py-1 text-xs"
-                >
-                  <MemberAvatar member={m} size="sm" />
-                  <span>{m.fullName}</span>
-                  {(!m.isGhost || m.roleConfirmed) && <RoleBadge role={m.role} />}
-                </button>
-              ))}
+              {[...areaMembers]
+                .sort((a, b) => {
+                  const aDir = getMemberAreaRole(a, area.id) === "diretor" ? 0 : 1;
+                  const bDir = getMemberAreaRole(b, area.id) === "diretor" ? 0 : 1;
+                  if (aDir !== bDir) return aDir - bDir;
+                  const rank = (role: string) =>
+                    role === "capitao" ? 0 : role === "cocapitao" ? 1 : role === "desenvolvedor" ? 2 : 3;
+                  const rDiff = rank(a.role) - rank(b.role);
+                  if (rDiff !== 0) return rDiff;
+                  return a.fullName.localeCompare(b.fullName, "pt-BR");
+                })
+                .map((m) => {
+                  const areaRole = getMemberAreaRole(m, area.id) ?? "efetivado";
+                  const isGlobalLeader =
+                    m.role === "capitao" || m.role === "cocapitao" || m.role === "desenvolvedor";
+                  return (
+                    <button
+                      type="button"
+                      key={m.id}
+                      onClick={() => onOpenProfile(m.id)}
+                      className="inline-flex items-center gap-2 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] hover:border-[var(--hairline-strong)] px-2 py-1 text-xs"
+                    >
+                      <MemberAvatar member={m} size="sm" />
+                      <span>{m.fullName}</span>
+                      {(!m.isGhost || m.roleConfirmed) &&
+                        (isGlobalLeader && areaRole !== "diretor" ? (
+                          <RoleBadge role={m.role} />
+                        ) : (
+                          <AreaRoleBadge role={areaRole} />
+                        ))}
+                    </button>
+                  );
+                })}
             </div>
           </div>
         </section>

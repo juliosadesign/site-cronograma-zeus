@@ -7,7 +7,7 @@ import {
   canApproveAccounts,
   ROLE_META,
 } from "@/lib/domain";
-import { GHOST_TEAM_ROSTER, getUnallocatedGhosts } from "@/lib/ghost-members";
+import { findGhostById, getUnallocatedGhosts } from "@/lib/ghost-members";
 import { useZeus } from "@/lib/store";
 import type { AreaMembership, AreaRole, Member, Role } from "@/lib/types";
 import { AreaRoleBadge, RoleBadge } from "./Badge";
@@ -134,7 +134,7 @@ function PendingReviewCard({ member }: { member: Member }) {
   );
   const availableGhosts = isDemoMode
     ? []
-    : getUnallocatedGhosts(state.members, state.ghostAllocations);
+    : getUnallocatedGhosts(state.members, state.ghostAllocations, state.activeSeason);
   const [selectedGhostId, setSelectedGhostId] = useState<string>("");
 
   return (
@@ -250,7 +250,7 @@ function ApprovedMemberRow({ member }: { member: Member }) {
       );
   const availableGhosts = isDemoMode
     ? []
-    : getUnallocatedGhosts(state.members, state.ghostAllocations ?? {});
+    : getUnallocatedGhosts(state.members, state.ghostAllocations ?? {}, state.activeSeason);
 
   return (
     <div className="py-3 space-y-2.5">
@@ -265,7 +265,7 @@ function ApprovedMemberRow({ member }: { member: Member }) {
               </span>
             )}
             {allocatedEntries.map(([gId]) => {
-              const gDef = GHOST_TEAM_ROSTER.find((g) => g.id === gId);
+              const gDef = findGhostById(gId);
               return (
                 <span
                   key={gId}

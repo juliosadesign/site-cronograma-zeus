@@ -288,7 +288,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
                   onChange={(e) => setSelectedAreaId(e.target.value)}
                   className="sm:col-span-5 h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-1)] px-2.5 text-xs"
                 >
-                  <optgroup label="Áreas Técnicas (8)">
+                  <optgroup label={`Áreas Técnicas (${ZEUS_AREAS.filter((a) => a.category === "technical").length})`}>
                     {ZEUS_AREAS.filter((a) => a.category === "technical").map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.shortCode} · {a.name}

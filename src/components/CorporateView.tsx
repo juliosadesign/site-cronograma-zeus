@@ -1044,7 +1044,9 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
       {/* Allocation Matrix across all 11 areas */}
       <section className="zeus-card rounded-xl p-4 space-y-3">
         <div>
-          <h2 className="text-sm font-semibold">Matriz de Alocação das 11 Áreas</h2>
+          <h2 className="text-sm font-semibold">
+            Matriz de Alocação das {areas.length} Áreas · Organograma {state.activeSeason}
+          </h2>
           <p className="text-[11px] text-[var(--ink-subtle)]">
             Visão de diretores, efetivados e calouros distribuídos por área.
           </p>
@@ -1052,16 +1054,28 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {areas.map((area) => {
-            const members = approvedMembers.filter(
-              (m) => m.areaIds.includes(area.id) || m.areaMemberships?.some((am) => am.areaId === area.id)
-            );
+            const members = approvedMembers
+              .filter(
+                (m) => m.areaIds.includes(area.id) || m.areaMemberships?.some((am) => am.areaId === area.id)
+              )
+              .sort((a, b) => {
+                const aDir = getMemberAreaRole(a, area.id) === "diretor" ? 0 : 1;
+                const bDir = getMemberAreaRole(b, area.id) === "diretor" ? 0 : 1;
+                if (aDir !== bDir) return aDir - bDir;
+                const rank = (role: string) =>
+                  role === "capitao" ? 0 : role === "cocapitao" ? 1 : role === "desenvolvedor" ? 2 : 3;
+                const rDiff = rank(a.role) - rank(b.role);
+                if (rDiff !== 0) return rDiff;
+                return a.fullName.localeCompare(b.fullName, "pt-BR");
+              });
+            const hasDirector = members.some((m) => getMemberAreaRole(m, area.id) === "diretor");
             return (
               <div
                 key={area.id}
                 className="zeus-area-card rounded-xl border-[1.5px] p-3 space-y-2"
                 style={getAreaCardStyle(area.id, { emphasis: "strong" })}
               >
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold flex items-center gap-1.5 text-[var(--ink)]">
                     <span
                       className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -1072,9 +1086,16 @@ function GestaoModule({ onOpenProfile }: { onOpenProfile: (memberId: string) => 
                     </span>
                     <span>{area.name}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                    {members.length} membro(s)
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {!hasDirector && (
+                      <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                        Sem diretor definido
+                      </span>
+                    )}
+                    <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      {members.length} membro(s)
+                    </span>
+                  </div>
                 </div>
                 {members.length === 0 ? (
                   <div className="text-[11px] text-[var(--ink-subtle)]">Sem membros alocados.</div>

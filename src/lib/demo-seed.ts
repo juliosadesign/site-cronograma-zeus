@@ -254,8 +254,8 @@ export const DEMO_ZEUS_STATE: ZeusState = {
     },
     {
       id: "demo-pend-1",
-      fullName: "Gustavo Vieira",
-      email: "gustavo.vieira@demo.aerolab.local",
+      fullName: "Caio Vieira",
+      email: "caio.vieira@demo.aerolab.local",
       role: "calouro",
       accountStatus: "pending",
       requestedRole: "calouro",
