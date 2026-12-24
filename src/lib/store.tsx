@@ -2599,25 +2599,51 @@ export function ZeusProvider({ children }: { children: React.ReactNode }) {
         }));
         if (canSyncRemote && supabase) {
           void (async () => {
-            await runRemote(() =>
-              supabase!
-                .from("profiles")
-                .update({ account_status: nextStatus, role: input.role })
-                .eq("id", input.memberId)
+            const { data: updatedRows, error: profileErr } = await supabase!
+              .from("profiles")
+              .update({ account_status: nextStatus, role: input.role })
+              .eq("id", input.memberId)
+              .select("id");
+
+            if (profileErr || !updatedRows || updatedRows.length === 0) {
+              const msg =
+                profileErr?.message ??
+                "Permissão negada ou perfil não encontrado ao atualizar status.";
+              setAuthError(msg);
+              showToast("error", `Erro ao salvar: ${msg}`);
+              await loadRemoteState(sessionUser, true);
+              return;
+            }
+
+            const { error: deleteErr } = await supabase!
+              .from("profile_areas")
+              .delete()
+              .eq("profile_id", input.memberId);
+
+            if (deleteErr) {
+              setAuthError(deleteErr.message);
+              showToast("error", `Erro ao atualizar áreas: ${deleteErr.message}`);
+              await loadRemoteState(sessionUser, true);
+              return;
+            }
+
+            const { error: insertErr } = await supabase!.from("profile_areas").insert(
+              memberships.map((m) => ({
+                profile_id: input.memberId,
+                area_id: m.areaId,
+                area_role: m.role,
+                is_director: m.role === "diretor",
+              }))
             );
-            await supabase!.from("profile_areas").delete().eq("profile_id", input.memberId);
-            await runRemote(
-              () =>
-                supabase!.from("profile_areas").insert(
-                  memberships.map((m) => ({
-                    profile_id: input.memberId,
-                    area_id: m.areaId,
-                    area_role: m.role,
-                    is_director: m.role === "diretor",
-                  }))
-                ),
-              "Permissões do membro atualizadas."
-            );
+
+            if (insertErr) {
+              setAuthError(insertErr.message);
+              showToast("error", `Erro ao salvar áreas: ${insertErr.message}`);
+              await loadRemoteState(sessionUser, true);
+              return;
+            }
+
+            showToast("success", "Permissões do membro atualizadas.");
           })();
         } else {
           showToast("success", "Permissões do membro atualizadas.");
